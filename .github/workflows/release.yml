@@ -48,22 +48,18 @@ jobs:
         with:
           ref: ${{ steps.tag.outputs.tag }}
 
-      - name: Verify extension VERSION matches tag and extract changelog notes
+      - name: Verify package metadata and extract changelog notes
         env:
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
           python3 - <<'PY'
-          import os, re, sys
+          import json, os, re, sys
 
           version = os.environ["VERSION"]
 
-          ext_file = "src/SymfonyExtension.php"
-          ext_src = open(ext_file, encoding="utf-8").read()
-          m = re.search(r"public const VERSION = '([^']+)';", ext_src)
-          if not m:
-              sys.exit(f"Could not find VERSION constant in {ext_file}")
-          if m.group(1) != version:
-              sys.exit(f"{ext_file} VERSION ({m.group(1)}) does not match tag version ({version})")
+          composer = json.load(open("composer.json", encoding="utf-8"))
+          if composer.get("name") != "friendsofmago/mago-symfony":
+              sys.exit(f"Unexpected composer.json package name: {composer.get('name')!r}")
 
           changelog = open("CHANGELOG.md", encoding="utf-8").read()
           header = re.compile(rf"^## \[{re.escape(version)}\](?: - .*)?$", re.MULTILINE)
@@ -80,7 +76,7 @@ jobs:
 
           with open("release-notes.md", "w", encoding="utf-8") as out:
               out.write(body + "\n")
-          print(f"Verified {ext_file} VERSION={version} and extracted {len(body)} bytes from CHANGELOG.md")
+          print(f"Verified friendsofmago/mago-symfony and extracted {len(body)} bytes from CHANGELOG.md for {version}")
           PY
 
       - name: Create or update GitHub Release

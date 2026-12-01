@@ -115,19 +115,17 @@ jobs:
 
       - name: Install Symfony 7 with latest compatible Mago
         if: matrix.symfony == '7.0' && matrix.mago == 'latest'
-        run: |
-          composer install --no-interaction --prefer-dist --no-progress
-          composer update --no-interaction --prefer-dist --no-progress carthage-software/mago
+        run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Install Symfony 7 with pinned Mago
         if: matrix.symfony == '7.0' && matrix.mago != 'latest'
         run: composer update --no-interaction --prefer-dist --no-progress --with="carthage-software/mago:${{ matrix.mago }}"
 
-      - name: Install Symfony 6.4 dependencies
+      - name: Configure Symfony 6.4 constraints
         if: matrix.symfony == '6.4'
         run: |
           composer config policy.advisories.block false
-          composer require --dev --no-interaction --prefer-dist --no-progress --with-all-dependencies \
+          composer require --dev --no-update --no-interaction \
             "symfony/config:^6.4" \
             "symfony/console:^6.4" \
             "symfony/dependency-injection:^6.4" \
@@ -142,11 +140,11 @@ jobs:
             "symfony/serializer:^6.4" \
             "symfony/validator:^6.4"
 
-      - name: Resolve latest compatible Mago on Symfony 6.4
+      - name: Install Symfony 6.4 with latest compatible Mago
         if: matrix.symfony == '6.4' && matrix.mago == 'latest'
-        run: composer update --no-interaction --prefer-dist --no-progress carthage-software/mago
+        run: composer update --no-interaction --prefer-dist --no-progress
 
-      - name: Pin Mago on Symfony 6.4
+      - name: Install Symfony 6.4 with pinned Mago
         if: matrix.symfony == '6.4' && matrix.mago != 'latest'
         run: composer update --no-interaction --prefer-dist --no-progress --with="carthage-software/mago:${{ matrix.mago }}"
 
@@ -158,7 +156,9 @@ jobs:
         run: test "$(php vendor/bin/mago --version)" = "mago ${{ matrix.mago }}"
 
       - name: Syntax-check sources
-        run: find src bin resources -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: |
+          find src bin resources -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l bin/mago-symfony-worker
 
       - name: Validate extension
         run: vendor/bin/mago extension validate
