@@ -239,6 +239,47 @@ final class LifecycleEventSubscriber implements EventSubscriberInterface
     }
 }
 
+final class RequiredPropertyWithConstructorService
+{
+    #[Required]
+    public \stdClass $injectedService;
+
+    public function __construct()
+    {
+    }
+
+    public function readService(): \stdClass
+    {
+        return $this->injectedService;
+    }
+}
+
+final class SingleAutowireRequiredPropertyService
+{
+    #[Required]
+    #[Autowire('%app.name%')]
+    public string $appName;
+
+    public function readAppName(): string
+    {
+        return $this->appName;
+    }
+}
+
+abstract class BaseRequiredPropertyService
+{
+    #[Required]
+    public \stdClass $inheritedService;
+}
+
+final class ChildRequiredPropertyService extends BaseRequiredPropertyService
+{
+    public function readInherited(): \stdClass
+    {
+        return $this->inheritedService;
+    }
+}
+
 final class LifecycleServiceSubscriber implements ServiceSubscriberInterface
 {
     public static function getSubscribedServices(): array

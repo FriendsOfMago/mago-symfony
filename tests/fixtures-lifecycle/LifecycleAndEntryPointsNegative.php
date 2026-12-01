@@ -107,3 +107,50 @@ final class NonPublicRequiredMethodNegative
         return $this->fromPrivateRequired . $this->fromProtectedRequired;
     }
 }
+
+final class BareScalarRequiredWithoutConstructorNegative
+{
+    #[Required]
+    public string $bareScalarNoCtor;
+
+    public function readScalar(): string
+    {
+        return $this->bareScalarNoCtor;
+    }
+}
+
+final class MixedRequiredWithConstructorNegative
+{
+    #[Required]
+    public \stdClass $validRequired;
+
+    public string $uninitializedSibling;
+
+    public function __construct()
+    {
+    }
+
+    public function readBoth(): string
+    {
+        $service = $this->validRequired;
+        unset($service);
+
+        return $this->uninitializedSibling;
+    }
+}
+
+final class MixedRequiredWithoutConstructorNegative
+{
+    #[Required]
+    public \stdClass $validRequired;
+
+    public string $uninitializedSiblingNoCtor;
+
+    public function readBoth(): string
+    {
+        $service = $this->validRequired;
+        unset($service);
+
+        return $this->uninitializedSiblingNoCtor;
+    }
+}

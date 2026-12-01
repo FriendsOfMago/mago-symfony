@@ -1015,19 +1015,21 @@ $lifecycleWithout = analyze(true, 'tests/mago-lifecycle.toml');
 $failures += assertHistograms('lifecycle with extension', $lifecycleWith, [
     'tests/fixtures-lifecycle/LifecycleAndEntryPoints.php' => [],
     'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php' => [
-        'uninitialized-property' => $magoAtLeast162 ? 11 : 13,
+        'missing-constructor' => 2,
+        'uninitialized-property' => $magoAtLeast162 ? 12 : 14,
         'unused-method' => 3,
     ],
 ]);
 $failures += assertHistograms('lifecycle --no-extensions', $lifecycleWithout, [
     'tests/fixtures-lifecycle/LifecycleAndEntryPoints.php' => [
         'invalid-return-statement' => $isSymfony7 ? 1 : 0,
-        'missing-constructor' => 3,
-        'uninitialized-property' => 1,
+        'missing-constructor' => 5,
+        'uninitialized-property' => 2,
         'unused-method' => 4,
     ],
     'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php' => [
-        'uninitialized-property' => 13,
+        'missing-constructor' => 2,
+        'uninitialized-property' => 15,
         'unused-method' => 3,
     ],
 ]);
@@ -1044,6 +1046,10 @@ $failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tes
 $failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'uninitialized-property', '$plainPublic', 1);
 $failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'uninitialized-property', '$fromPrivateRequired', $magoAtLeast162 ? 0 : 1);
 $failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'uninitialized-property', '$fromProtectedRequired', $magoAtLeast162 ? 0 : 1);
+$failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'uninitialized-property', '$validRequired', 0);
+$failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'uninitialized-property', '$uninitializedSibling', 1);
+$failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'missing-constructor', 'BareScalarRequiredWithoutConstructorNegative', 1);
+$failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'missing-constructor', 'MixedRequiredWithoutConstructorNegative', 1);
 $failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'unused-method', 'genuinelyUnusedHelper', 1);
 $failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'unused-method', 'initPrivateRequired', 1);
 $failures += assertMessageCount('lifecycle with extension', $lifecycleWith, 'tests/fixtures-lifecycle/LifecycleAndEntryPointsNegative.php', 'unused-method', 'initProtectedRequired', 1);

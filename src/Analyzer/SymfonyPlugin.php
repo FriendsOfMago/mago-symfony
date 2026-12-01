@@ -16,7 +16,7 @@ use AlfredBez\MagoSymfony\Analyzer\Providers\ParameterReturnTypeProvider;
 use AlfredBez\MagoSymfony\Analyzer\Providers\RequestFormatReturnTypeProvider;
 use AlfredBez\MagoSymfony\Analyzer\Providers\RequestPreferredLanguageReturnTypeProvider;
 use AlfredBez\MagoSymfony\Analyzer\Providers\RequiredInitializerProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\RequiredPropertyInitializationProvider;
+use AlfredBez\MagoSymfony\Analyzer\Providers\RequiredPropertyIssueFilter;
 use AlfredBez\MagoSymfony\Analyzer\Providers\ResponseHeaderBagCookiesReturnTypeProvider;
 use AlfredBez\MagoSymfony\Analyzer\Providers\SecurityUserReturnTypeProvider;
 use AlfredBez\MagoSymfony\Analyzer\Providers\SerializerReturnTypeProvider;
@@ -75,7 +75,7 @@ final class SymfonyPlugin implements Plugin
             $registry->registerMethodReturnTypeProvider(new SecurityUserReturnTypeProvider($userClass));
         }
         self::registerClassInitializers($registry);
-        $registry->registerPropertyInitializationProvider(new RequiredPropertyInitializationProvider());
+        $registry->registerIssueFilterHook(new RequiredPropertyIssueFilter());
         self::registerEntryPoints($registry);
         if ($container->isXmlLoaded()) {
             $registry->registerMethodCallAnalysisHook(
