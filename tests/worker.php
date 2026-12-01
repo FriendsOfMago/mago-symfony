@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use AlfredBez\MagoSymfony\SymfonyExtension;
 use Mago\Sdk\Worker;
+use MagoSymfony\SymfonyExtension;
 
 ini_set('display_errors', 'stderr');
 

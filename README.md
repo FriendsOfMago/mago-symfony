@@ -1,9 +1,9 @@
-# alfredbez/mago-symfony
+# friendsofmago/mago-symfony
 
-[![ci](https://github.com/alfredbez/mago-symfony/actions/workflows/ci.yml/badge.svg)](https://github.com/alfredbez/mago-symfony/actions/workflows/ci.yml)
-[![Packagist version](https://img.shields.io/packagist/v/alfredbez/mago-symfony.svg)](https://packagist.org/packages/alfredbez/mago-symfony)
-[![Packagist downloads](https://img.shields.io/packagist/dt/alfredbez/mago-symfony.svg)](https://packagist.org/packages/alfredbez/mago-symfony)
-![PHP](https://img.shields.io/badge/php-8.1%20to%208.6-777BB4)
+[![ci](https://github.com/FriendsOfMago/mago-symfony/actions/workflows/ci.yml/badge.svg)](https://github.com/FriendsOfMago/mago-symfony/actions/workflows/ci.yml)
+[![Packagist version](https://img.shields.io/packagist/v/friendsofmago/mago-symfony.svg)](https://packagist.org/packages/friendsofmago/mago-symfony)
+[![Packagist downloads](https://img.shields.io/packagist/dt/friendsofmago/mago-symfony.svg)](https://packagist.org/packages/friendsofmago/mago-symfony)
+![PHP](https://img.shields.io/badge/php-%5E8.1-777BB4)
 [![Mago](https://img.shields.io/badge/mago-%5E1.60.2-blue)](https://github.com/carthage-software/mago)
 [![Symfony](https://img.shields.io/badge/symfony-6.4%20%7C%207.x-black)](https://symfony.com)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -21,15 +21,15 @@ A console typo Mago reports before the command runs:
 ```php
 $this->addArgument('username', InputArgument::REQUIRED);
 // ...
-$input->getArgument('user_name'); // alfredbez/symfony/unknown-console-argument
+$input->getArgument('user_name'); // symfony/unknown-console-argument
 ```
 
 ## Setup
 
-Requires PHP 8.1 or newer (with `dom`, `libxml`, `tokenizer`, and `xmlreader`), Mago `^1.60.2`, and Symfony `^6.4 || ^7.0`.
+Requires PHP 8.1 or newer (with `ext-tokenizer`, plus `ext-dom`, `ext-libxml`, and `ext-xmlreader` for XML container dumps), Mago `^1.60.2`, and Symfony `^6.4 || ^7.0`.
 
 ```shell
-composer require --dev alfredbez/mago-symfony
+composer require --dev friendsofmago/mago-symfony
 ```
 
 Register the bundled worker in `mago.toml`:
@@ -39,7 +39,7 @@ Register the bundled worker in `mago.toml`:
 includes = ["vendor/symfony", "vendor/psr"]
 
 [extension-hosts.symfony]
-command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "-d", "memory_limit=512M", "vendor/bin/mago-symfony-worker"]
+command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "-d", "memory_limit=512M", "vendor/friendsofmago/mago-symfony/resources/worker.php"]
 workers = 1
 # Optional. Configure container dumps, strict service checks, or a Security user class.
 # environment = {
@@ -69,7 +69,7 @@ Service and parameter types come from Symfony's compiled container. Point the ex
 | `MAGO_SYMFONY_CONTAINER_XML` | Path to the compiled container XML, for example `var/cache/dev/App_KernelDevDebugContainer.xml`. When unset, the extension searches `var/cache/dev/*Container.xml` and `var/cache/test/*Container.xml` in sorted path order from the working directory. |
 | `MAGO_SYMFONY_CONTAINER_MAP` | Path to a JSON file that maps service IDs to class or interface names. Defaults to `.mago/symfony-container.json` when that file exists. Targets must exist in Mago's codebase. |
 | `MAGO_SYMFONY_USER_CLASS` | FQCN of a class or interface that implements `UserInterface`. Narrows Security `getUser()` to `ConfiguredUser` or `null`. |
-| `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES` | Set to `1` to report `alfredbez/symfony/unknown-service-id` for literal IDs that are missing from the compiled XML. Requires a loaded XML dump. |
+| `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES` | Set to `1` to report `symfony/unknown-service-id` for literal IDs that are missing from the compiled XML. Requires a loaded XML dump. |
 
 Without a compiled dump or JSON map, a class-name service ID resolves to that declared class or interface rather than any container alias or decorator, and non-class string service IDs such as `logger` stay `mixed`.
 
@@ -79,12 +79,12 @@ Absent auto-discovery paths (`.mago/symfony-container.json` and `var/cache/{dev,
 
 | Code | Level | What it reports |
 | --- | --- | --- |
-| `alfredbez/symfony/private-service-access` | error | A throwing `get()` fetches a private service or alias from a public container. Requires a compiled XML dump. |
-| `alfredbez/symfony/unknown-service-id` | error | A literal service ID is missing from the compiled XML. Opt-in with `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES=1`. |
-| `alfredbez/symfony/invalid-root-node-method` | error | A `TreeBuilder` with a literal non-array root, such as `new TreeBuilder('root', 'scalar')`, calls a node method that needs an array root. |
-| `alfredbez/symfony/unknown-console-argument` | error | `getArgument('name')` asks for an argument that `configure()` does not declare. |
-| `alfredbez/symfony/unknown-console-option` | error | `getOption('name')` asks for an option that `configure()` does not declare. |
-| `alfredbez/symfony/invalid-console-input-definition` | error | `InputArgument` or `InputOption` uses a mode and default combination that Symfony rejects, such as `VALUE_NONE` with a non-null default. |
+| `symfony/private-service-access` | error | A throwing `get()` fetches a private service or alias from a public container. Requires a compiled XML dump. |
+| `symfony/unknown-service-id` | error | A literal service ID is missing from the compiled XML. Opt-in with `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES=1`. |
+| `symfony-tree-builder-root/invalid-root-node-method` | error | A `TreeBuilder` with a literal non-array root, such as `new TreeBuilder('root', 'scalar')`, calls a node method that needs an array root. |
+| `symfony/unknown-console-argument` | error | `getArgument('name')` asks for an argument that `configure()` does not declare. |
+| `symfony/unknown-console-option` | error | `getOption('name')` asks for an option that `configure()` does not declare. |
+| `symfony/invalid-console-input-definition` | error | `InputArgument` or `InputOption` uses a mode and default combination that Symfony rejects, such as `VALUE_NONE` with a non-null default. |
 
 `private-service-access` skips `ServiceLocator`, `ContainerBuilder`, `TestContainer`, PHPUnit `TestCase` subclasses, and calls with a non-throwing invalid-reference flag. `unknown-console-*` skips `parent::configure()`, definitions built by dynamic helper methods, direct variable lookups guarded by `hasOption()` or `hasArgument()`, and default application options derived from the analyzed Symfony Console `Application` class.
 
@@ -92,13 +92,13 @@ To silence a code in one project:
 
 ```toml
 [analyzer]
-ignore = ["alfredbez/symfony/private-service-access"]
+ignore = ["symfony/private-service-access"]
 ```
 
 To silence one call:
 
 ```php
-// @mago-ignore analysis:alfredbez/symfony/private-service-access
+// @mago-ignore analysis:symfony/private-service-access
 $container->get('app.private_service');
 ```
 
@@ -128,15 +128,15 @@ $container->get('app.private_service');
 
 This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 
-**Public PHP API.** `AlfredBez\MagoSymfony\SymfonyExtension::create()` is the supported entry point. Analyzer plugins, providers, hooks, and helper classes under `AlfredBez\MagoSymfony\Analyzer` are `@internal`. They can change without a major version bump.
+**Public PHP API.** `MagoSymfony\SymfonyExtension::create()` and `MagoSymfony\SymfonyExtension::plugins()` are the supported entry points. Analyzer plugins, providers, hooks, and helper classes under `MagoSymfony\Analyzer` are `@internal`. They can change without a major version bump.
 
-**Worker.** `bin/mago-symfony-worker` (Composer `vendor/bin/mago-symfony-worker`) is the supported CLI. Stdout is the Mago extension protocol. Diagnostics and warnings go to stderr.
+**Worker.** `resources/worker.php` (`vendor/friendsofmago/mago-symfony/resources/worker.php`) and `bin/mago-symfony-worker` (`vendor/bin/mago-symfony-worker`) are the supported worker entry points. Stdout is the Mago extension protocol. Diagnostics and warnings go to stderr.
 
-**Diagnostic codes.** `alfredbez/symfony/private-service-access`, `alfredbez/symfony/invalid-root-node-method`, `alfredbez/symfony/unknown-console-argument`, `alfredbez/symfony/unknown-console-option`, and `alfredbez/symfony/invalid-console-input-definition` are enabled by default. `alfredbez/symfony/unknown-service-id` is **opt-in** via `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES=1`. Adding a new default-on diagnostic is a minor bump. Changing the meaning of an existing code, removing a code, or turning an opt-in check on by default is a major bump.
+**Diagnostic codes.** `symfony/private-service-access`, `symfony-tree-builder-root/invalid-root-node-method`, `symfony/unknown-console-argument`, `symfony/unknown-console-option`, and `symfony/invalid-console-input-definition` are enabled by default. `symfony/unknown-service-id` is **opt-in** via `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES=1`. Adding a new default-on diagnostic is a minor bump. Changing the meaning of an existing code, removing a code, or turning an opt-in check on by default is a major bump.
 
-**Suppression.** Project-wide `[analyzer] ignore = ["alfredbez/symfony/..."]` and per-call `// @mago-ignore analysis:alfredbez/symfony/...` remain supported.
+**Suppression.** Project-wide `[analyzer] ignore = ["symfony/..."]` and per-call `// @mago-ignore analysis:symfony/...` remain supported.
 
-**Supported floors.** PHP `~8.1` through `~8.6` (with `ext-dom`, `ext-libxml`, `ext-tokenizer`, `ext-xmlreader`), Mago `^1.60.2` (verified on `1.60.2` and `1.61.0`), Symfony `^6.4 || ^7.0`.
+**Supported floors.** PHP `^8.1` (with `ext-tokenizer`, plus `ext-dom`, `ext-libxml`, and `ext-xmlreader` for XML container dumps), Mago `^1.60.2` (verified on `1.60.2`, `1.61.0`, and `1.62.0`), Symfony `^6.4 || ^7.0`.
 
 ## Known limitations
 

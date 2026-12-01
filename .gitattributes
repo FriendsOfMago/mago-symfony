@@ -5,7 +5,6 @@
 /.mago export-ignore
 /bench export-ignore
 /codspeed.yml export-ignore
-/composer.lock export-ignore
 /cycles export-ignore
 /mago.toml export-ignore
 /spec export-ignore

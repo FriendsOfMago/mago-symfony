@@ -2,27 +2,25 @@
 
 declare(strict_types=1);
 
-namespace AlfredBez\MagoSymfony;
+namespace MagoSymfony;
 
-use AlfredBez\MagoSymfony\Analyzer\Providers\TreeBuilderRootNodeIndex;
-use AlfredBez\MagoSymfony\Analyzer\SymfonyPlugin;
-use AlfredBez\MagoSymfony\Analyzer\TreeBuilderRootTypePlugin;
 use Composer\InstalledVersions;
 use Mago\Sdk\Analyzer\Plugin;
 use Mago\Sdk\Extension;
+use MagoSymfony\Analyzer\Providers\TreeBuilderRootNodeIndex;
+use MagoSymfony\Analyzer\SymfonyPlugin;
+use MagoSymfony\Analyzer\TreeBuilderRootTypePlugin;
 
 final class SymfonyExtension
 {
-    public const VERSION = '1.0.1';
-
-    private const PACKAGE_NAME = 'alfredbez/mago-symfony';
+    private const PACKAGE = 'friendsofmago/mago-symfony';
 
     private function __construct() {}
 
     public static function create(): Extension
     {
         return new Extension(
-            identifier: self::PACKAGE_NAME,
+            identifier: self::PACKAGE,
             name: 'Symfony',
             version: self::resolveVersion(),
             analyzerPlugins: self::plugins(),
@@ -31,14 +29,14 @@ final class SymfonyExtension
 
     private static function resolveVersion(): string
     {
-        if (class_exists(InstalledVersions::class) && InstalledVersions::isInstalled(self::PACKAGE_NAME)) {
-            $pretty = InstalledVersions::getPrettyVersion(self::PACKAGE_NAME);
+        if (class_exists(InstalledVersions::class) && InstalledVersions::isInstalled(self::PACKAGE)) {
+            $pretty = InstalledVersions::getPrettyVersion(self::PACKAGE);
             if ($pretty !== null && $pretty !== '' && $pretty !== '1.0.0+no-version-set') {
                 return $pretty;
             }
         }
 
-        return self::VERSION;
+        return 'unknown';
     }
 
     /**

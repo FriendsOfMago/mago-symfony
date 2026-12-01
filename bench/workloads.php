@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace SymfonyBench;
 
-use AlfredBez\MagoSymfony\Analyzer\Providers\ConfigEndReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ContainerGetReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\RootNodeReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap;
-use AlfredBez\MagoSymfony\Analyzer\Providers\TreeBuilderRootNodeHook;
+use MagoSymfony\Analyzer\Providers\ConfigEndReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\ContainerGetReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\RootNodeReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\ServiceClassMap;
+use MagoSymfony\Analyzer\Providers\TreeBuilderRootNodeHook;
 use Mago\Sdk\Analyzer\AfterFileAnalysisContext;
 use Mago\Sdk\Analyzer\Argument;
 use Mago\Sdk\Analyzer\Codebase;

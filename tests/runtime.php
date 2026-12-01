@@ -108,7 +108,7 @@ $xmlBuilder->register('xml.factory.class', Greeter::class)
     ->setPublic(true);
 $dumper = new \Symfony\Component\DependencyInjection\Dumper\XmlDumper($xmlBuilder);
 $dumpedXml = $dumper->dump();
-$loaded = \AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::fromXmlString($dumpedXml);
+$loaded = \MagoSymfony\Analyzer\Providers\ServiceClassMap::fromXmlString($dumpedXml);
 check($loaded->classFor('xml.public.greeter') === ConcreteGreeter::class, 'XmlDumper public service class resolved');
 check($loaded->classFor('xml.private.greeter') === ConcreteGreeter::class, 'XmlDumper private service class resolved');
 check($loaded->isXmlLoaded() === true, 'XmlDumper map reports XML loaded');
@@ -652,7 +652,7 @@ check((new \SymfonyFixture\GroupUseArrayConfig())->getConfigTreeBuilder()->getRo
 check((new \SymfonyFixture\ArrowDefaultWithDoubleArrowArrayConfig())->getConfigTreeBuilder()->getRootNode() instanceof \Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition, 'Arrow function with double arrow default does not mutate outer TreeBuilder');
 check((new \SymfonyFixture\AnonymousClassPropertyArrayConfig())->getConfigTreeBuilder()->getRootNode() instanceof \Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition, 'Anonymous class property does not mutate outer TreeBuilder');
 
-$extractOptsMethod = new ReflectionMethod(\AlfredBez\MagoSymfony\Analyzer\Providers\ConsoleCommandArgumentsHook::class, 'extractOptionsFromClassFile');
+$extractOptsMethod = new ReflectionMethod(\MagoSymfony\Analyzer\Providers\ConsoleCommandArgumentsHook::class, 'extractOptionsFromClassFile');
 $tmpRefAppFile = sys_get_temp_dir() . '/mago-symfony-ref-app-' . getmypid() . '.php';
 file_put_contents(
     $tmpRefAppFile,
@@ -660,7 +660,7 @@ file_put_contents(
 );
 try {
     $refOpts = $extractOptsMethod->invoke(
-        new \AlfredBez\MagoSymfony\Analyzer\Providers\ConsoleCommandArgumentsHook(),
+        new \MagoSymfony\Analyzer\Providers\ConsoleCommandArgumentsHook(),
         $tmpRefAppFile,
         __FILE__,
         ['getdefaultinputdefinition'],
@@ -670,8 +670,8 @@ try {
     @unlink($tmpRefAppFile);
 }
 
-$closureFallbackMethod = new ReflectionMethod(\AlfredBez\MagoSymfony\Analyzer\Providers\TreeBuilderReturnIssueFilter::class, 'isProvenUnparameterizedClosureReturn');
-$tbFilter = new \AlfredBez\MagoSymfony\Analyzer\Providers\TreeBuilderReturnIssueFilter();
+$closureFallbackMethod = new ReflectionMethod(\MagoSymfony\Analyzer\Providers\TreeBuilderReturnIssueFilter::class, 'isProvenUnparameterizedClosureReturn');
+$tbFilter = new \MagoSymfony\Analyzer\Providers\TreeBuilderReturnIssueFilter();
 $unparamClosureCode = "<?php\nuse Symfony\\Component\\Config\\Definition\\Builder\\ScalarNodeDefinition;\nuse Symfony\\Component\\Config\\Definition\\Builder\\TreeBuilder;\n\$fn = static fn (): ScalarNodeDefinition => (new TreeBuilder('s', 'scalar'))->getRootNode();\n";
 $unparamOffset = strpos($unparamClosureCode, '(new TreeBuilder');
 check(
@@ -697,7 +697,7 @@ check(
     'Closure fallback rejects docblock immediately preceding return keyword',
 );
 
-$parseIntMethod = new ReflectionMethod(\AlfredBez\MagoSymfony\Analyzer\Providers\ConsoleCommandDefinition::class, 'parseIntegerLiteral');
+$parseIntMethod = new ReflectionMethod(\MagoSymfony\Analyzer\Providers\ConsoleCommandDefinition::class, 'parseIntegerLiteral');
 check($parseIntMethod->invoke(null, '010') === 8, 'Legacy octal literal 010 parses as 8');
 check($parseIntMethod->invoke(null, '040') === 32, 'Legacy octal literal 040 parses as 32');
 check($parseIntMethod->invoke(null, '0o10') === 8, 'PHP 8.1 octal literal 0o10 parses as 8');
@@ -814,21 +814,27 @@ try {
 } catch (\Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException) {
 }
 
-$defaultPlugins = \AlfredBez\MagoSymfony\SymfonyExtension::plugins();
+$extension = \MagoSymfony\SymfonyExtension::create();
+check(
+    $extension->identifier === 'friendsofmago/mago-symfony',
+    'SymfonyExtension::create() uses friendsofmago/mago-symfony identifier',
+);
+
+$defaultPlugins = \MagoSymfony\SymfonyExtension::plugins();
 check(
     count($defaultPlugins) === 2
-    && $defaultPlugins[0]->getDefinition()->identifier === 'alfredbez/symfony'
-    && $defaultPlugins[1]->getDefinition()->identifier === 'alfredbez/symfony-tree-builder-root',
+    && $defaultPlugins[0]->getDefinition()->identifier === 'symfony'
+    && $defaultPlugins[1]->getDefinition()->identifier === 'symfony-tree-builder-root',
     'SymfonyExtension::plugins() returns both Symfony and TreeBuilder plugins by default',
 );
-$coreOnlyPlugins = \AlfredBez\MagoSymfony\SymfonyExtension::plugins(treeBuilder: false, containerAutoDiscovery: false);
+$coreOnlyPlugins = \MagoSymfony\SymfonyExtension::plugins(treeBuilder: false, containerAutoDiscovery: false);
 check(
     count($coreOnlyPlugins) === 1
-    && $coreOnlyPlugins[0]->getDefinition()->identifier === 'alfredbez/symfony',
+    && $coreOnlyPlugins[0]->getDefinition()->identifier === 'symfony',
     'SymfonyExtension::plugins(treeBuilder: false) omits TreeBuilderRootTypePlugin',
 );
 
-$explicitMap = \AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(
+$explicitMap = \MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(
     autoDiscovery: false,
     containerMap: __DIR__ . '/container-map.json',
 );
@@ -836,16 +842,16 @@ check($explicitMap->classFor('shop.greeter') === Greeter::class, 'ServiceClassMa
 
 $autoTmpDir = sys_get_temp_dir() . '/mago-symfony-autodiscovery-' . getmypid();
 $prevCwd = getcwd();
-$prevEnvMap = getenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE);
-$prevEnvXml = getenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE);
+$prevEnvMap = getenv(\MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE);
+$prevEnvXml = getenv(\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE);
 mkdir($autoTmpDir . '/.mago', 0777, true);
 file_put_contents($autoTmpDir . '/.mago/symfony-container.json', json_encode(['auto.service' => ConcreteGreeter::class]));
 try {
-    putenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE);
-    putenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE);
+    putenv(\MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE);
+    putenv(\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE);
     chdir($autoTmpDir);
-    $autoDisabled = \AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(autoDiscovery: false);
-    $autoEnabled = \AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(autoDiscovery: true);
+    $autoDisabled = \MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(autoDiscovery: false);
+    $autoEnabled = \MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(autoDiscovery: true);
     check($autoDisabled->classFor('auto.service') === null, 'ServiceClassMap::fromOptions(autoDiscovery: false) skips .mago/symfony-container.json');
     check($autoEnabled->classFor('auto.service') === ConcreteGreeter::class, 'ServiceClassMap::fromOptions(autoDiscovery: true) discovers .mago/symfony-container.json');
 } finally {
@@ -853,10 +859,10 @@ try {
         chdir($prevCwd);
     }
     if ($prevEnvMap !== false) {
-        putenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE . '=' . $prevEnvMap);
+        putenv(\MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE . '=' . $prevEnvMap);
     }
     if ($prevEnvXml !== false) {
-        putenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE . '=' . $prevEnvXml);
+        putenv(\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE . '=' . $prevEnvXml);
     }
     @unlink($autoTmpDir . '/.mago/symfony-container.json');
     @rmdir($autoTmpDir . '/.mago');

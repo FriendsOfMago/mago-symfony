@@ -4,7 +4,7 @@
  * Worker entrypoint for projects. This TOML block adds the extension:
  *
  *     [extension-hosts.symfony]
- *     command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "vendor/alfredbez/mago-symfony/resources/worker.php"]
+ *     command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "vendor/friendsofmago/mago-symfony/resources/worker.php"]
  *
  * `-d xdebug.mode=off` turns off Xdebug, and `-d pcov.enabled=0` turns off
  * the pcov coverage driver. PHP ignores each option when its extension is absent.
@@ -12,8 +12,8 @@
 
 declare(strict_types=1);
 
-use AlfredBez\MagoSymfony\SymfonyExtension;
 use Mago\Sdk\Worker;
+use MagoSymfony\SymfonyExtension;
 
 // stdout is Mago's protocol stream. Redirect PHP errors and stray autoloader
 // output to stderr before Composer loads any project files.
@@ -53,7 +53,7 @@ ob_start(static function (string $output): string {
         }
         /** @var array<string, list<string>> $map */
         $map = require $psr4;
-        foreach ($map['AlfredBez\\MagoSymfony\\'] ?? [] as $dir) {
+        foreach ($map['MagoSymfony\\'] ?? [] as $dir) {
             if (realpath($dir) === $own) {
                 return true;
             }

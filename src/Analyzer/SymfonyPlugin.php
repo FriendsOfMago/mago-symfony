@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace AlfredBez\MagoSymfony\Analyzer;
+namespace MagoSymfony\Analyzer;
 
-use AlfredBez\MagoSymfony\Analyzer\Providers\ConsoleCommandArgumentsHook;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ConsoleHelperReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ContainerGetAccessHook;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ContainerGetReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ControllerAttributesReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\FormGetErrorsReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\HeaderBagGetReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ParameterBagEnumReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ParameterReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\RequestFormatReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\RequestPreferredLanguageReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\RequiredInitializerProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\RequiredPropertyIssueFilter;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ResponseHeaderBagCookiesReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\SecurityUserReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\SerializerReturnTypeProvider;
-use AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap;
-use AlfredBez\MagoSymfony\Analyzer\Providers\WrappedExceptionsReturnTypeProvider;
 use Mago\Sdk\Analyzer\ClassTarget;
 use Mago\Sdk\Analyzer\MethodTarget;
 use Mago\Sdk\Analyzer\Plugin;
 use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
+use MagoSymfony\Analyzer\Providers\ConsoleCommandArgumentsHook;
+use MagoSymfony\Analyzer\Providers\ConsoleHelperReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\ContainerGetAccessHook;
+use MagoSymfony\Analyzer\Providers\ContainerGetReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\ControllerAttributesReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\FormGetErrorsReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\HeaderBagGetReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\ParameterBagEnumReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\ParameterReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\RequestFormatReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\RequestPreferredLanguageReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\RequiredInitializerProvider;
+use MagoSymfony\Analyzer\Providers\RequiredPropertyIssueFilter;
+use MagoSymfony\Analyzer\Providers\ResponseHeaderBagCookiesReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\SecurityUserReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\SerializerReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\ServiceClassMap;
+use MagoSymfony\Analyzer\Providers\WrappedExceptionsReturnTypeProvider;
 
 /** @internal */
 final class SymfonyPlugin implements Plugin
@@ -41,7 +41,7 @@ final class SymfonyPlugin implements Plugin
     public function getDefinition(): PluginDefinition
     {
         return new PluginDefinition(
-            identifier: 'alfredbez/symfony',
+            identifier: 'symfony',
             name: 'Symfony',
             description: 'Types container services, HTTP/Form/Serializer contracts, and Console commands.',
             defaultEnabled: true,

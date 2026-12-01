@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AlfredBez\MagoSymfony\Analyzer\Providers;
+namespace MagoSymfony\Analyzer\Providers;
 
 use DOMElement;
 use DOMText;

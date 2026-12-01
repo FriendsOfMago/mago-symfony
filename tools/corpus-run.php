@@ -222,7 +222,8 @@ TOML;
 
     $extIssues = array_values(array_filter(
         $diff['added'],
-        static fn (array $i): bool => str_starts_with($i['code'], 'alfredbez/symfony/'),
+        static fn (array $i): bool => str_starts_with($i['code'], 'symfony/')
+            || str_starts_with($i['code'], 'symfony-tree-builder-root/'),
     ));
 
     $entry = [

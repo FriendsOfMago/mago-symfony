@@ -617,7 +617,7 @@ $xmlExpected = [
         'tests/fixtures-xml/ContainerXmlUsage.php' => [],
         'tests/fixtures-xml/SymfonyComponents.php' => [],
         'tests/fixtures-xml/ContainerXmlNegative.php' => [
-            'alfredbez/symfony/private-service-access' => 2,
+            'symfony/private-service-access' => 2,
             'invalid-argument' => 2,
             'mixed-method-access' => 1,
             'non-existent-method' => 3,
@@ -626,8 +626,8 @@ $xmlExpected = [
             'possibly-null-argument' => 1,
         ],
         'tests/fixtures-xml/ConsoleCommandNegative.php' => [
-            'alfredbez/symfony/unknown-console-argument' => 10,
-            'alfredbez/symfony/unknown-console-option' => $isSymfony7 ? 17 : 18,
+            'symfony/unknown-console-argument' => 10,
+            'symfony/unknown-console-option' => $isSymfony7 ? 17 : 18,
         ],
         'tests/fixtures-xml/Wave4ContractsNegative.php' => [
             'invalid-return-statement' => 1,
@@ -638,14 +638,14 @@ $xmlExpected = [
         'tests/fixtures-xml/Wave5Contracts.php' => [],
         'tests/fixtures-xml/Wave5ContractsNegative.php' => $isSymfony7
             ? [
-                'alfredbez/symfony/invalid-console-input-definition' => 16,
+                'symfony/invalid-console-input-definition' => 16,
                 'invalid-argument' => 1,
                 'invalid-return-statement' => 2,
                 'non-existent-method' => 3,
                 'nullable-return-statement' => 2,
             ]
             : [
-                'alfredbez/symfony/invalid-console-input-definition' => 16,
+                'symfony/invalid-console-input-definition' => 16,
                 'invalid-return-statement' => 2,
                 'non-existent-method' => 3,
                 'nullable-return-statement' => 2,
@@ -811,54 +811,54 @@ $xmlExpected = [
 foreach ([false => 'xml with extension', true => 'xml --no-extensions'] as $disabled => $label) {
     $failures += assertHistograms($label, $disabled ? $xmlWithout : $xmlWith, $xmlExpected[$disabled]);
 }
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', 'user_name', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', 'dryrun', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', 'missing_target', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', 'missing_force', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', 'undeclared_arg', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', 'undeclared-opt', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', 'missing_after_helper', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', 'missing_after_final_helper', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', 'missing_parent_only', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', 'missing_after_cycle', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', 'missing_after_anon', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', '`--target`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-argument', '`arg`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`--known`', 3);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`-known`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`-k`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`--verbose`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`-v`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`unknown_plain`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`dash`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`triple`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`---triple`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '``', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`--`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`set-dash`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'alfredbez/symfony/unknown-console-option', '`silent`', $isSymfony7 ? 0 : 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', '`arg_mode_zero`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', '`arg_mode_negative`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', '`arg_mode_high`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', '`opt_mode_zero`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', '`opt_mode_negative`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', '`opt_mode_high`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', '`set_bad_arg`', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', '`set_bad_opt`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'user_name', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', 'dryrun', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'missing_target', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', 'missing_force', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'undeclared_arg', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', 'undeclared-opt', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'missing_after_helper', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'missing_after_final_helper', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'missing_parent_only', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'missing_after_cycle', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'missing_after_anon', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', '`--target`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', '`arg`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`--known`', 3);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`-known`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`-k`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`--verbose`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`-v`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`unknown_plain`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`dash`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`triple`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`---triple`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '``', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`--`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`set-dash`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', '`silent`', $isSymfony7 ? 0 : 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'symfony/invalid-console-input-definition', '`arg_mode_zero`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'symfony/invalid-console-input-definition', '`arg_mode_negative`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'symfony/invalid-console-input-definition', '`arg_mode_high`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'symfony/invalid-console-input-definition', '`opt_mode_zero`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'symfony/invalid-console-input-definition', '`opt_mode_negative`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'symfony/invalid-console-input-definition', '`opt_mode_high`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'symfony/invalid-console-input-definition', '`set_bad_arg`', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave5ContractsNegative.php', 'symfony/invalid-console-input-definition', '`set_bad_opt`', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave4ContractsNegative.php', 'non-existent-method', 'FormErrorIterator', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave4ContractsNegative.php', 'non-existent-method', 'nonExistentMethodOnDomainEvent', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave4ContractsNegative.php', 'non-existent-method', 'anotherMissingMethod', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave4ContractsNegative.php', 'missing-constructor', 'UninitializedServiceNegative', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ContainerXmlNegative.php', 'alfredbez/symfony/private-service-access', 'xml.private.greeter', 1);
-$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ContainerXmlNegative.php', 'alfredbez/symfony/private-service-access', 'xml.alias.chain', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ContainerXmlNegative.php', 'symfony/private-service-access', 'xml.private.greeter', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ContainerXmlNegative.php', 'symfony/private-service-access', 'xml.alias.chain', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave6ContractsNegative.php', 'non-existent-method', 'Wave6MarkerAttribute', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/Wave6ContractsNegative.php', 'non-existent-method', 'Wave6DomainException', 1);
 
 putenv('MAGO_SYMFONY_STRICT_CONTAINER_SERVICES=1');
 $xmlStrictWith = analyze(false, 'tests/mago-xml.toml');
 putenv('MAGO_SYMFONY_STRICT_CONTAINER_SERVICES');
-$failures += assertMessageCount('xml strict with extension', $xmlStrictWith, 'tests/fixtures-xml/ContainerXmlNegative.php', 'alfredbez/symfony/unknown-service-id', 'xml.unknown.service', 1);
-$failures += assertMessageCount('xml strict with extension', $xmlStrictWith, 'tests/fixtures-xml/ContainerXmlUsage.php', 'alfredbez/symfony/unknown-service-id', '', 0);
+$failures += assertMessageCount('xml strict with extension', $xmlStrictWith, 'tests/fixtures-xml/ContainerXmlNegative.php', 'symfony/unknown-service-id', 'xml.unknown.service', 1);
+$failures += assertMessageCount('xml strict with extension', $xmlStrictWith, 'tests/fixtures-xml/ContainerXmlUsage.php', 'symfony/unknown-service-id', '', 0);
 
 putenv('MAGO_SYMFONY_CONTAINER_XML');
 putenv('MAGO_SYMFONY_USER_CLASS=SymfonyFixtureSecurity\\AppUser');
@@ -909,17 +909,17 @@ $plainConsoleWithout = analyze(true, 'tests/mago-console-plain.toml');
 $failures += assertHistograms('plain console with extension', $plainConsoleWith, [
     'tests/fixtures-console-plain/PlainConsoleDefaults.php' => [],
     'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php' => [
-        'alfredbez/symfony/unknown-console-option' => $isSymfony7 ? 3 : 4,
+        'symfony/unknown-console-option' => $isSymfony7 ? 3 : 4,
     ],
 ]);
 $failures += assertHistograms('plain console --no-extensions', $plainConsoleWithout, [
     'tests/fixtures-console-plain/PlainConsoleDefaults.php' => [],
     'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php' => [],
 ]);
-$failures += assertMessageCount('plain console with extension', $plainConsoleWith, 'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php', 'alfredbez/symfony/unknown-console-option', '`env`', 1);
-$failures += assertMessageCount('plain console with extension', $plainConsoleWith, 'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php', 'alfredbez/symfony/unknown-console-option', '`no-debug`', 1);
-$failures += assertMessageCount('plain console with extension', $plainConsoleWith, 'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php', 'alfredbez/symfony/unknown-console-option', '`profile`', 1);
-$failures += assertMessageCount('plain console with extension', $plainConsoleWith, 'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php', 'alfredbez/symfony/unknown-console-option', '`silent`', $isSymfony7 ? 0 : 1);
+$failures += assertMessageCount('plain console with extension', $plainConsoleWith, 'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php', 'symfony/unknown-console-option', '`env`', 1);
+$failures += assertMessageCount('plain console with extension', $plainConsoleWith, 'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php', 'symfony/unknown-console-option', '`no-debug`', 1);
+$failures += assertMessageCount('plain console with extension', $plainConsoleWith, 'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php', 'symfony/unknown-console-option', '`profile`', 1);
+$failures += assertMessageCount('plain console with extension', $plainConsoleWith, 'tests/fixtures-console-plain/PlainConsoleDefaultsNegative.php', 'symfony/unknown-console-option', '`silent`', $isSymfony7 ? 0 : 1);
 
 $serializerUntemplatedWith = analyze(false, 'tests/mago-serializer-untemplated.toml');
 $serializerUntemplatedWithout = analyze(true, 'tests/mago-serializer-untemplated.toml');
@@ -1059,27 +1059,27 @@ $consoleContractsWithout = analyze(true, 'tests/mago-console-contracts.toml');
 $failures += assertHistograms('console contracts with extension', $consoleContractsWith, [
     'tests/fixtures-console-contracts/ConsoleCommandContracts.php' => [],
     'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php' => [
-        'alfredbez/symfony/invalid-console-input-definition' => 13,
-        'alfredbez/symfony/unknown-console-argument' => 3,
-        'alfredbez/symfony/unknown-console-option' => 11,
+        'symfony/invalid-console-input-definition' => 13,
+        'symfony/unknown-console-argument' => 3,
+        'symfony/unknown-console-option' => 11,
     ],
 ]);
 $failures += assertHistograms('console contracts --no-extensions', $consoleContractsWithout, [
     'tests/fixtures-console-contracts/ConsoleCommandContracts.php' => [],
     'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php' => [],
 ]);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', '`bad-flag`', 1);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', 'cannot be empty or `0`', 5);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', 'empty or dash-only shortcut', 4);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/invalid-console-input-definition', 'cannot declare suggested values', 3);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/unknown-console-argument', '`missing_user`', 1);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/unknown-console-argument', '``', 1);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/unknown-console-argument', '`replaced_arg`', 1);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/unknown-console-option', '`missing-flag`', 1);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/unknown-console-option', '`missing_after_getname`', 1);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/unknown-console-option', '`replaced_opt`', 1);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/unknown-console-option', '`b`', 1);
-$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'alfredbez/symfony/unknown-console-option', '`a`', 7);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/invalid-console-input-definition', '`bad-flag`', 1);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/invalid-console-input-definition', 'cannot be empty or `0`', 5);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/invalid-console-input-definition', 'empty or dash-only shortcut', 4);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/invalid-console-input-definition', 'cannot declare suggested values', 3);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/unknown-console-argument', '`missing_user`', 1);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/unknown-console-argument', '``', 1);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/unknown-console-argument', '`replaced_arg`', 1);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/unknown-console-option', '`missing-flag`', 1);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/unknown-console-option', '`missing_after_getname`', 1);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/unknown-console-option', '`replaced_opt`', 1);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/unknown-console-option', '`b`', 1);
+$failures += assertMessageCount('console contracts with extension', $consoleContractsWith, 'tests/fixtures-console-contracts/ConsoleCommandContractsNegative.php', 'symfony/unknown-console-option', '`a`', 7);
 
 $containerCaseWith = analyze(false, 'tests/mago-container-case.toml');
 $containerCaseWithout = analyze(true, 'tests/mago-container-case.toml');

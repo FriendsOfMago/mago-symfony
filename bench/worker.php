@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use AlfredBez\MagoSymfony\SymfonyExtension;
 use Mago\Sdk\Worker;
+use MagoSymfony\SymfonyExtension;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
