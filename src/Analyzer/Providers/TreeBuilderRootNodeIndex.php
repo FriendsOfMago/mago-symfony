@@ -97,6 +97,10 @@ final class TreeBuilderRootNodeIndex implements BeforeAnalysisHook
         $this->rootTypeBySpan = [];
         $this->hasNonArrayRoot = false;
 
+        if (!$context->codebase->classLikeExists(self::LOWER_TREE_BUILDER)) {
+            return;
+        }
+
         $files = $this->collectCandidateFiles($context);
         if ($files === []) {
             return;

@@ -69,6 +69,26 @@ final class ServiceClassMap
 
     public static function fromEnvironment(): self
     {
+        return self::fromOptions();
+    }
+
+    public static function fromOptions(
+        bool $autoDiscovery = true,
+        ?string $containerXml = null,
+        ?string $containerMap = null,
+    ): self {
+        if ($containerXml !== null && $containerXml !== '') {
+            return self::fromExplicitXmlFile($containerXml, 'containerXml');
+        }
+
+        if ($containerMap !== null && $containerMap !== '') {
+            if (str_ends_with(strtolower($containerMap), '.xml')) {
+                return self::fromExplicitXmlFile($containerMap, 'containerMap');
+            }
+
+            return self::fromExplicitJsonFile($containerMap, 'containerMap');
+        }
+
         $xmlPath = getenv(self::XML_ENVIRONMENT_VARIABLE);
         if ($xmlPath !== false && $xmlPath !== '') {
             return self::fromExplicitXmlFile($xmlPath, self::XML_ENVIRONMENT_VARIABLE);
@@ -81,6 +101,10 @@ final class ServiceClassMap
             }
 
             return self::fromExplicitJsonFile($mapPath, self::ENVIRONMENT_VARIABLE);
+        }
+
+        if (!$autoDiscovery) {
+            return new self([]);
         }
 
         if (is_file(self::DEFAULT_PATH) && is_readable(self::DEFAULT_PATH)) {

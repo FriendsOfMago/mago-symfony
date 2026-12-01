@@ -814,4 +814,53 @@ try {
 } catch (\Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException) {
 }
 
+$defaultPlugins = \AlfredBez\MagoSymfony\SymfonyExtension::plugins();
+check(
+    count($defaultPlugins) === 2
+    && $defaultPlugins[0]->getDefinition()->identifier === 'alfredbez/symfony'
+    && $defaultPlugins[1]->getDefinition()->identifier === 'alfredbez/symfony-tree-builder-root',
+    'SymfonyExtension::plugins() returns both Symfony and TreeBuilder plugins by default',
+);
+$coreOnlyPlugins = \AlfredBez\MagoSymfony\SymfonyExtension::plugins(treeBuilder: false, containerAutoDiscovery: false);
+check(
+    count($coreOnlyPlugins) === 1
+    && $coreOnlyPlugins[0]->getDefinition()->identifier === 'alfredbez/symfony',
+    'SymfonyExtension::plugins(treeBuilder: false) omits TreeBuilderRootTypePlugin',
+);
+
+$explicitMap = \AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(
+    autoDiscovery: false,
+    containerMap: __DIR__ . '/container-map.json',
+);
+check($explicitMap->classFor('shop.greeter') === Greeter::class, 'ServiceClassMap::fromOptions loads explicit containerMap with autoDiscovery disabled');
+
+$autoTmpDir = sys_get_temp_dir() . '/mago-symfony-autodiscovery-' . getmypid();
+$prevCwd = getcwd();
+$prevEnvMap = getenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE);
+$prevEnvXml = getenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE);
+mkdir($autoTmpDir . '/.mago', 0777, true);
+file_put_contents($autoTmpDir . '/.mago/symfony-container.json', json_encode(['auto.service' => ConcreteGreeter::class]));
+try {
+    putenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE);
+    putenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE);
+    chdir($autoTmpDir);
+    $autoDisabled = \AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(autoDiscovery: false);
+    $autoEnabled = \AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(autoDiscovery: true);
+    check($autoDisabled->classFor('auto.service') === null, 'ServiceClassMap::fromOptions(autoDiscovery: false) skips .mago/symfony-container.json');
+    check($autoEnabled->classFor('auto.service') === ConcreteGreeter::class, 'ServiceClassMap::fromOptions(autoDiscovery: true) discovers .mago/symfony-container.json');
+} finally {
+    if ($prevCwd !== false) {
+        chdir($prevCwd);
+    }
+    if ($prevEnvMap !== false) {
+        putenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE . '=' . $prevEnvMap);
+    }
+    if ($prevEnvXml !== false) {
+        putenv(\AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE . '=' . $prevEnvXml);
+    }
+    @unlink($autoTmpDir . '/.mago/symfony-container.json');
+    @rmdir($autoTmpDir . '/.mago');
+    @rmdir($autoTmpDir);
+}
+
 fwrite(STDOUT, "Symfony runtime contracts PASS\n\n");

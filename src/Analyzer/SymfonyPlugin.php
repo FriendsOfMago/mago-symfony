@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AlfredBez\MagoSymfony\Analyzer;
 
-use AlfredBez\MagoSymfony\Analyzer\Providers\ConfigEndReturnTypeProvider;
 use AlfredBez\MagoSymfony\Analyzer\Providers\ConsoleCommandArgumentsHook;
 use AlfredBez\MagoSymfony\Analyzer\Providers\ConsoleHelperReturnTypeProvider;
 use AlfredBez\MagoSymfony\Analyzer\Providers\ContainerGetAccessHook;
@@ -22,9 +21,6 @@ use AlfredBez\MagoSymfony\Analyzer\Providers\ResponseHeaderBagCookiesReturnTypeP
 use AlfredBez\MagoSymfony\Analyzer\Providers\SecurityUserReturnTypeProvider;
 use AlfredBez\MagoSymfony\Analyzer\Providers\SerializerReturnTypeProvider;
 use AlfredBez\MagoSymfony\Analyzer\Providers\ServiceClassMap;
-use AlfredBez\MagoSymfony\Analyzer\Providers\TreeBuilderReturnIssueFilter;
-use AlfredBez\MagoSymfony\Analyzer\Providers\TreeBuilderRootNodeHook;
-use AlfredBez\MagoSymfony\Analyzer\Providers\TreeBuilderRootNodeIndex;
 use AlfredBez\MagoSymfony\Analyzer\Providers\WrappedExceptionsReturnTypeProvider;
 use Mago\Sdk\Analyzer\ClassTarget;
 use Mago\Sdk\Analyzer\MethodTarget;
@@ -36,27 +32,34 @@ use Mago\Sdk\Analyzer\PluginRegistry;
 final class SymfonyPlugin implements Plugin
 {
     public function __construct(
-        private readonly ?TreeBuilderRootNodeIndex $rootNodeIndex = null,
+        private readonly ?bool $containerAutoDiscovery = null,
+        private readonly ?string $containerXml = null,
+        private readonly ?string $containerMap = null,
+        private readonly ?string $userClass = null,
     ) {}
+
     public function getDefinition(): PluginDefinition
     {
         return new PluginDefinition(
             identifier: 'alfredbez/symfony',
             name: 'Symfony',
-            description: 'Types container services, Config TreeBuilder fluent chains, HTTP/Form/Serializer contracts, and Console commands.',
+            description: 'Types container services, HTTP/Form/Serializer contracts, and Console commands.',
             defaultEnabled: true,
         );
     }
 
     public function register(PluginRegistry $registry): void
     {
-        $container = ServiceClassMap::fromEnvironment();
+        $container = ServiceClassMap::fromOptions(
+            autoDiscovery: $this->containerAutoDiscovery ?? true,
+            containerXml: $this->containerXml,
+            containerMap: $this->containerMap,
+        );
         $registry->enableProviderMemoization();
         $registry->registerMethodReturnTypeProvider(new ContainerGetReturnTypeProvider($container));
         if ($container->hasParameters()) {
             $registry->registerMethodReturnTypeProvider(new ParameterReturnTypeProvider($container));
         }
-        $registry->registerMethodReturnTypeProvider(new ConfigEndReturnTypeProvider());
         $registry->registerMethodReturnTypeProvider(new HeaderBagGetReturnTypeProvider());
         $registry->registerMethodReturnTypeProvider(new ParameterBagEnumReturnTypeProvider());
         $registry->registerMethodReturnTypeProvider(new RequestFormatReturnTypeProvider());
@@ -67,14 +70,13 @@ final class SymfonyPlugin implements Plugin
         $registry->registerMethodReturnTypeProvider(new FormGetErrorsReturnTypeProvider());
         $registry->registerMethodReturnTypeProvider(new SerializerReturnTypeProvider());
         $registry->registerMethodReturnTypeProvider(new WrappedExceptionsReturnTypeProvider());
-        $userClass = SecurityUserReturnTypeProvider::configuredUserClass();
+        $userClass = $this->resolveUserClass();
         if ($userClass !== null) {
             $registry->registerMethodReturnTypeProvider(new SecurityUserReturnTypeProvider($userClass));
         }
         self::registerClassInitializers($registry);
         $registry->registerPropertyInitializationProvider(new RequiredPropertyInitializationProvider());
         self::registerEntryPoints($registry);
-        $registry->registerMethodCallAnalysisHook(new TreeBuilderRootNodeHook($this->rootNodeIndex));
         if ($container->isXmlLoaded()) {
             $registry->registerMethodCallAnalysisHook(
                 new ContainerGetAccessHook(
@@ -84,7 +86,17 @@ final class SymfonyPlugin implements Plugin
             );
         }
         $registry->registerClassLikeAnalysisHook(new ConsoleCommandArgumentsHook());
-        $registry->registerIssueFilterHook(new TreeBuilderReturnIssueFilter());
+    }
+
+    private function resolveUserClass(): ?string
+    {
+        if ($this->userClass === null) {
+            return SecurityUserReturnTypeProvider::configuredUserClass();
+        }
+
+        $normalized = ltrim(trim($this->userClass), '\\');
+
+        return $normalized !== '' ? $normalized : null;
     }
 
     private static function registerClassInitializers(PluginRegistry $registry): void

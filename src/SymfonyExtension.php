@@ -7,6 +7,7 @@ namespace AlfredBez\MagoSymfony;
 use AlfredBez\MagoSymfony\Analyzer\Providers\TreeBuilderRootNodeIndex;
 use AlfredBez\MagoSymfony\Analyzer\SymfonyPlugin;
 use AlfredBez\MagoSymfony\Analyzer\TreeBuilderRootTypePlugin;
+use Mago\Sdk\Analyzer\Plugin;
 use Mago\Sdk\Extension;
 
 final class SymfonyExtension
@@ -17,16 +18,37 @@ final class SymfonyExtension
 
     public static function create(): Extension
     {
-        $rootNodeIndex = new TreeBuilderRootNodeIndex();
-
         return new Extension(
             identifier: 'alfredbez/mago-symfony',
             name: 'Symfony',
             version: self::VERSION,
-            analyzerPlugins: [
-                new SymfonyPlugin($rootNodeIndex),
-                new TreeBuilderRootTypePlugin($rootNodeIndex),
-            ],
+            analyzerPlugins: self::plugins(),
         );
+    }
+
+    /**
+     * @return list<Plugin>
+     */
+    public static function plugins(
+        bool $treeBuilder = true,
+        ?bool $containerAutoDiscovery = null,
+        ?string $containerXml = null,
+        ?string $containerMap = null,
+        ?string $userClass = null,
+    ): array {
+        $plugins = [
+            new SymfonyPlugin(
+                containerAutoDiscovery: $containerAutoDiscovery,
+                containerXml: $containerXml,
+                containerMap: $containerMap,
+                userClass: $userClass,
+            ),
+        ];
+
+        if ($treeBuilder) {
+            $plugins[] = new TreeBuilderRootTypePlugin(new TreeBuilderRootNodeIndex());
+        }
+
+        return $plugins;
     }
 }
