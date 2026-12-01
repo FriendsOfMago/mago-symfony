@@ -71,7 +71,7 @@ final class SymfonyPlugin implements Plugin
         if ($userClass !== null) {
             $registry->registerMethodReturnTypeProvider(new SecurityUserReturnTypeProvider($userClass));
         }
-        $registry->registerClassInitializerProvider(new RequiredInitializerProvider());
+        self::registerClassInitializers($registry);
         $registry->registerPropertyInitializationProvider(new RequiredPropertyInitializationProvider());
         self::registerEntryPoints($registry);
         $registry->registerMethodCallAnalysisHook(new TreeBuilderRootNodeHook($this->rootNodeIndex));
@@ -85,6 +85,36 @@ final class SymfonyPlugin implements Plugin
         }
         $registry->registerClassLikeAnalysisHook(new ConsoleCommandArgumentsHook());
         $registry->registerIssueFilterHook(new TreeBuilderReturnIssueFilter());
+    }
+
+    private static function registerClassInitializers(PluginRegistry $registry): void
+    {
+        if (
+            method_exists(PluginRegistry::class, 'registerClassInitializer')
+            && method_exists(PluginRegistry::class, 'registerAttributedClassInitializer')
+        ) {
+            /** @var callable(string|ClassTarget, string): void $registerClassInitializer */
+            $registerClassInitializer = [$registry, 'registerClassInitializer'];
+            /** @var callable(string|ClassTarget, string): void $registerAttributedClassInitializer */
+            $registerAttributedClassInitializer = [$registry, 'registerAttributedClassInitializer'];
+
+            foreach ([
+                ['Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController', 'setContainer'],
+                ['Symfony\\Component\\Console\\Command\\Command', 'initialize'],
+                ['Symfony\\Component\\Validator\\ConstraintValidator', 'initialize'],
+                ['Symfony\\Component\\Console\\Helper\\InputAwareHelper', 'setInput'],
+            ] as [$class, $method]) {
+                $registerClassInitializer($class, $method);
+            }
+            $registerAttributedClassInitializer(
+                ClassTarget::any(),
+                'Symfony\\Contracts\\Service\\Attribute\\Required',
+            );
+
+            return;
+        }
+
+        $registry->registerClassInitializerProvider(new RequiredInitializerProvider());
     }
 
     private static function registerEntryPoints(PluginRegistry $registry): void
