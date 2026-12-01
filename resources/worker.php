@@ -33,8 +33,10 @@ ob_start(static function (string $output): string {
     if (isset($GLOBALS['_composer_autoload_path']) && is_string($GLOBALS['_composer_autoload_path'])) {
         $candidates[] = $GLOBALS['_composer_autoload_path'];
     }
+    $script = $_SERVER['SCRIPT_FILENAME'];
     $candidates[] = dirname(__DIR__, 3) . '/autoload.php';
-    $candidates[] = dirname($_SERVER['SCRIPT_FILENAME'], 4) . '/autoload.php';
+    $candidates[] = dirname($script, 2) . '/autoload.php';
+    $candidates[] = dirname($script, 4) . '/autoload.php';
     $candidates[] = ($cwd === false ? '.' : $cwd) . '/vendor/autoload.php';
     $candidates[] = dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -65,13 +67,13 @@ ob_start(static function (string $output): string {
             continue;
         }
 
-        require $autoloader;
-
-        if (!class_exists(Worker::class) || !class_exists(SymfonyExtension::class)) {
-            continue;
-        }
-
         try {
+            require $autoloader;
+
+            if (!class_exists(Worker::class) || !class_exists(SymfonyExtension::class)) {
+                continue;
+            }
+
             (new Worker(SymfonyExtension::create()))->run();
         } catch (Throwable $exception) {
             fwrite(STDERR, $exception->getMessage() . "\n");
