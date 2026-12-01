@@ -3,37 +3,4 @@
 
 declare(strict_types=1);
 
-$autoloadCandidates = [];
-if (isset($GLOBALS['_composer_autoload_path']) && is_string($GLOBALS['_composer_autoload_path'])) {
-    $autoloadCandidates[] = $GLOBALS['_composer_autoload_path'];
-}
-$autoloadCandidates[] = dirname(__DIR__, 3) . '/autoload.php';
-$autoloadCandidates[] = dirname(__DIR__) . '/vendor/autoload.php';
-
-$autoload = null;
-foreach ($autoloadCandidates as $candidate) {
-    if (is_file($candidate)) {
-        $autoload = $candidate;
-        break;
-    }
-}
-
-if ($autoload === null) {
-    fwrite(
-        STDERR,
-        "mago-symfony-worker: could not locate Composer vendor/autoload.php. Run composer install first.\n",
-    );
-    exit(1);
-}
-
-ini_set('display_errors', 'stderr');
-
-require $autoload;
-
-try {
-    (new \Mago\Sdk\Worker(\AlfredBez\MagoSymfony\SymfonyExtension::create()))->run();
-} catch (\Throwable $exception) {
-    fwrite(STDERR, $exception->getMessage() . "\n");
-    fflush(STDERR);
-    exit(1);
-}
+require dirname(__DIR__) . '/resources/worker.php';

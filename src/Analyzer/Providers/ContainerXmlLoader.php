@@ -29,7 +29,7 @@ final class ContainerXmlLoader
      */
     public static function loadFile(string $path): array
     {
-        if (!is_file($path) || !is_readable($path)) {
+        if (!self::hasXmlExtensions() || !is_file($path) || !is_readable($path)) {
             return ['classes' => [], 'factories' => [], 'parameters' => [], 'visibility' => []];
         }
 
@@ -59,6 +59,12 @@ final class ContainerXmlLoader
      */
     public static function loadFileOrFail(string $path, string $envVar): array
     {
+        if (!self::hasXmlExtensions()) {
+            throw new RuntimeException(
+                "mago-symfony: {$envVar} requires PHP extensions ext-dom, ext-libxml, and ext-xmlreader to parse XML: {$path}",
+            );
+        }
+
         if (!is_file($path) || !is_readable($path)) {
             throw new RuntimeException(
                 "mago-symfony: {$envVar} points to a missing or unreadable file: {$path}",
@@ -93,7 +99,7 @@ final class ContainerXmlLoader
      */
     public static function loadString(string $xml): array
     {
-        if (trim($xml) === '') {
+        if (!self::hasXmlExtensions() || trim($xml) === '') {
             return ['classes' => [], 'factories' => [], 'parameters' => [], 'visibility' => []];
         }
 
@@ -566,6 +572,11 @@ final class ContainerXmlLoader
         }
 
         return $text !== '' ? $text : $element->textContent;
+    }
+
+    private static function hasXmlExtensions(): bool
+    {
+        return extension_loaded('xmlreader') && extension_loaded('dom') && extension_loaded('libxml');
     }
 
     private static function isOctal(string $value): bool
