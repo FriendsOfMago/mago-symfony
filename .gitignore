@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 .corpus-cache/
 corpus-report.json
+.venv/
+site/

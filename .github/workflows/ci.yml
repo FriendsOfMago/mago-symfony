@@ -166,6 +166,9 @@ jobs:
       - name: Validate conformance catalog
         run: php tests/check-spec.php
 
+      - name: Validate documentation invariants
+        run: php tests/docs-test.php
+
       - name: Run runtime and analyzer tests
         if: matrix.suite == 'full'
         run: composer test

@@ -55,6 +55,12 @@ if ($runtime['exit'] !== 0) {
     exit(1);
 }
 
+$docsTest = run([PHP_BINARY, 'tests/docs-test.php']);
+fwrite(STDOUT, $docsTest['stdout'] . $docsTest['stderr']);
+if ($docsTest['exit'] !== 0) {
+    exit(1);
+}
+
 $with = analyze(false);
 $without = analyze(true);
 
