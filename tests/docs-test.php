@@ -64,7 +64,7 @@ $stripFencedCode = static function (string $markdown) use ($normalizeLineEndings
 $stripCode = static function (string $markdown) use ($stripFencedCode): string {
     $withoutFences = $stripFencedCode($markdown);
 
-    return (string) preg_replace('/(`+)(?!`)(?:(?!\1)[^\n])+\1/', '', $withoutFences);
+    return (string) preg_replace('/(`+)(?!`)(?:(?!\1)[^\n])+\1/', 'CODE', $withoutFences);
 };
 
 /**
