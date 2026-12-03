@@ -5,7 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/workloads.php';
 
 chdir(dirname(__DIR__));
-$options = getopt('', ['runs:', 'iterations:', 'json:', 'compare:', 'only:', 'task:']);
+$options = getopt('', ['runs:', 'iterations:', 'json:', 'compare:', 'only:', 'task:', 'serve']);
 $runs = filter_var($options['runs'] ?? 7, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $iterations = filter_var($options['iterations'] ?? 20000, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($runs === false || $iterations === false) {
@@ -59,6 +59,25 @@ if (isset($options['task'])) {
     $count = $countFor($workloads[$task]);
     for ($i = 0; $i < $count; ++$i) {
         $result = $work();
+    }
+    exit(0);
+}
+
+// Runs one task per line read from STDIN and answers "ok" when it is done, so a caller can
+// time workloads without PHP startup and fixture setup in each measurement.
+if (isset($options['serve'])) {
+    while (($line = fgets(STDIN)) !== false) {
+        $task = trim($line);
+        if (!isset($workloads[$task])) {
+            throw new InvalidArgumentException('Unknown task: ' . $task);
+        }
+        $work = $workloads[$task]['fn'];
+        $count = $countFor($workloads[$task]);
+        for ($i = 0; $i < $count; ++$i) {
+            $result = $work();
+        }
+        fwrite(STDOUT, "ok\n");
+        fflush(STDOUT);
     }
     exit(0);
 }

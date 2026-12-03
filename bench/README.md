@@ -37,5 +37,13 @@ Run the CodSpeed suite locally with `pytest-codspeed`:
 
 ```bash
 python3 -m pip install -r bench/requirements.txt
-python3 -B -m pytest -p no:cacheprovider bench/test_benchmarks.py --codspeed --codspeed-mode=walltime
+just bench
 ```
+
+The suite keeps one PHP process alive (`run-local.php --serve`) and sends it one task per
+round, so PHP startup and fixture setup are not part of the measured time.
+
+To measure on the CodSpeed walltime instrument and upload the results, run
+`codspeed run -m walltime` with the [CodSpeed CLI](https://codspeed.io/docs/cli); it runs
+the suite defined in `codspeed.yml`. The `CodSpeed` GitHub workflow does the same on a
+CodSpeed macro runner for every push to `main` and every pull request.

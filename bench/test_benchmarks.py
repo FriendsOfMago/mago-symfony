@@ -33,16 +33,33 @@ TASKS = [
 ]
 
 
+@pytest.fixture(scope="module")
+def php_runner():
+    # One long-lived PHP process runs every task, so PHP startup, autoloading, and fixture
+    # setup stay out of the measured time.
+    process = subprocess.Popen(
+        [PHP, "bench/run-local.php", "--serve", "--iterations=20000"],
+        cwd=ROOT,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        bufsize=1,
+    )
+
+    def run(task):
+        process.stdin.write(task + "\n")
+        process.stdin.flush()
+        reply = process.stdout.readline()
+        if reply != "ok\n":
+            raise RuntimeError(f"PHP benchmark runner failed on {task!r}: {reply!r}")
+
+    yield run
+
+    process.stdin.close()
+    process.wait(timeout=60)
+
+
 @pytest.mark.parametrize("task", TASKS)
 @pytest.mark.benchmark(max_rounds=10)
-def test_benchmarks(benchmark, task):
-    command = [PHP, "bench/run-local.php", f"--task={task}", "--iterations=20000"]
-    benchmark(
-        subprocess.run,
-        command,
-        cwd=ROOT,
-        check=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=120,
-    )
+def test_benchmarks(benchmark, php_runner, task):
+    benchmark(php_runner, task)
