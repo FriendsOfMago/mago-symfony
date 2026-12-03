@@ -1,7 +1,11 @@
 name: CodSpeed
 
-# Re-enable push/pull_request once the CodSpeed GitHub App is installed on FriendsOfMago.
 on:
+  push:
+    branches:
+      - main
+  pull_request:
+  # Lets CodSpeed trigger runs on past commits to backfill benchmark history.
   workflow_dispatch:
 
 permissions:
@@ -10,7 +14,8 @@ permissions:
 
 jobs:
   benchmarks:
-    runs-on: ubuntu-latest
+    name: Run benchmarks
+    runs-on: codspeed-macro-x64-ryzen-9950x-ubuntu-24-04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -19,11 +24,14 @@ jobs:
         with:
           php-version: "8.4"
           coverage: none
-          extensions: curl, mbstring, xml, zip
+          extensions: curl, dom, libxml, mbstring, tokenizer, xml, xmlreader, zip
           tools: composer
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Pre-warm Mago
+        run: vendor/bin/mago --version
 
       - uses: actions/setup-python@v6
         with:
@@ -32,13 +40,7 @@ jobs:
       - name: Install benchmark integration
         run: python3 -m pip install -r bench/requirements.txt
 
-      - name: Check conformance spec
-        run: php tests/check-spec.php
-
-      - name: Run analyzer suite
-        run: composer test
-
       - name: Run benchmarks
-        uses: CodSpeedHQ/action@78102a468f96d8e0ccb92d0ec49425753fc42062 # v5.6.0
+        uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
         with:
           mode: walltime

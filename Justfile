@@ -22,6 +22,10 @@ docs-test:
 test:
     MAGO_BIN={{mago}} php tests/run.php
 
+# Runs the CodSpeed benchmark suite. Needs `pip install -r bench/requirements.txt`.
+bench:
+    python3 -B -m pytest -p no:cacheprovider bench/test_benchmarks.py --codspeed
+
 # Installs the pinned Zensical version into .venv when missing or outdated.
 docs-env:
     test "$(.venv/bin/zensical --version 2>/dev/null)" = "{{zensical}}" || (python3 -m venv .venv && .venv/bin/pip install --quiet "zensical=={{zensical}}")
