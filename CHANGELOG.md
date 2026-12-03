@@ -6,7 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [1.0.1] - 2026-11-27
+## [0.1.0] - 2026-12-03
+
+First release under the `FriendsOfMago` organization (`friendsofmago/mago-symfony`), succeeding `alfredbez/mago-symfony`.
+
+### Added
+
+- Composer package `friendsofmago/mago-symfony` with `"replace": { "alfredbez/mago-symfony": "self.version" }` for drop-in migration.
+- `SymfonyExtension::plugins()` public entrypoint and `resources/worker.php` worker script for standalone and composed extension workers.
+- Zensical `0.1.1` documentation site deployed to GitHub Pages (`https://friendsofmago.github.io/mago-symfony/`) with `llms.txt`, `llms-full.txt`, and `tests/docs-test.php` docs-as-code verification across all PHP CI legs.
+- CodSpeed walltime benchmark workflow running on pushes to `main` and pull requests.
+
+### Changed
+
+- Renamed diagnostic code prefixes from `alfredbez/symfony/*` to `symfony/*` (`symfony/private-service-access`, `symfony/unknown-service-id`, `symfony/unknown-console-argument`, `symfony/unknown-console-option`, `symfony/invalid-console-input-definition`) and `symfony-tree-builder-root/invalid-root-node-method`.
+- Verified across PHP `8.1` through `8.5`, Symfony `6.4` and `7.x`, and Mago `1.60.2` through `1.62.0`.
+
+## [Legacy alfredbez/mago-symfony releases]
+
+### [1.0.1] - 2026-11-27
 
 ### Fixed
 
@@ -18,7 +36,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `RequiredInitializerProvider` and `RequiredPropertyInitializationProvider` require `public` non-static `#[Required]` methods and reject bare scalar, array, mixed, trait, or enum `#[Required]` properties unless an `#[Autowire*]` property attribute is present (while keeping unloaded external class types injectable).
 - Documented `-d memory_limit=512M` worker headroom and Console default-option discovery scope in `README.md`.
 
-## [1.0.0] - 2026-11-26
+### [1.0.0] - 2026-11-26
 
 First stable release targeting PHP `8.1` through `8.6`, Mago `^1.60.2` (verified on `1.60.2` and `1.61.0`), and Symfony `^6.4 || ^7.0`.
 
@@ -43,7 +61,7 @@ First stable release targeting PHP `8.1` through `8.6`, Mago `^1.60.2` (verified
 - `TreeBuilderReturnIssueFilter` suppresses `ArrayNodeDefinition<TreeBuilder<...>>` vs `ArrayNodeDefinition<null>` parent mismatches when the enclosing method or function has a proven unparameterized native `: ArrayNodeDefinition` return type, while keeping explicit `@return ArrayNodeDefinition<null>`, inherited generic mismatches, wrong concrete node classes, and conditional rebindings reported.
 - `TreeBuilderRootNodeIndex` resolves workspace-relative files when the worker runs from a subdirectory containing a Mago config file.
 
-## [0.1.3] - 2026-11-25
+### [0.1.3] - 2026-11-25
 
 ### Fixed
 
@@ -52,14 +70,14 @@ First stable release targeting PHP `8.1` through `8.6`, Mago `^1.60.2` (verified
 - Default application console options are derived from the analyzed `Symfony\Component\Console\Application` class (plus `Symfony\Bundle\FrameworkBundle\Console\Application` when present in the codebase) rather than unconditionally whitelisting `silent`, `env`, `no-debug`, and `profile`, while preserving command-local declarations.
 - Symfony 7 `TreeBuilder` return filtering uses path-sensitive control-flow analysis so conditional or exception-path rebindings with a reachable incompatible root type keep Mago's native `invalid-return-statement` diagnostic, while dominated compatible returns stay clean.
 
-## [0.1.2] - 2026-11-25
+### [0.1.2] - 2026-11-25
 
 ### Fixed
 
 - Console command validation inspects non-overridable local constructor helpers recursively instead of skipping validation whenever `__construct()` calls any method on `$this`, while preserving conservative skips for constructor-configured inputs, custom parents, trait overrides, anonymous-class constructor arguments, and overridable or unresolved helpers.
 - `$input->getOption()` validates exact runtime option keys instead of stripping leading dashes, reporting dashed lookups such as `--known` and `--verbose` while keeping normalized `addOption()` and `InputOption` declarations working with plain lookup keys.
 
-## [0.1.1] - 2026-11-24
+### [0.1.1] - 2026-11-24
 
 ### Fixed
 
@@ -67,7 +85,7 @@ First stable release targeting PHP `8.1` through `8.6`, Mago `^1.60.2` (verified
 - `TreeBuilder::getRootNode()` resolves concrete non-array root node types (`ScalarNodeDefinition`, `EnumNodeDefinition`, `IntegerNodeDefinition`, and siblings) from constructor literals and template parameters while avoiding duplicate diagnostics with `invalid-root-node-method` and leaving ambiguous or rebound spans conservative.
 - Documented the compiled container XML and JSON map boundary for class-name aliases, decorators, and raw service IDs.
 
-## [0.1.0] - 2026-11-22
+### [0.1.0] - 2026-11-22
 
 Version `0.1.0` targets Mago `^1.60.2` (verified on `1.60.2` and `1.61.0`) and Symfony `^6.4 || ^7.0`.
 
