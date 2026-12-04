@@ -1030,6 +1030,18 @@ $failures += assertHistograms('treebuilder global --no-extensions', $tbGlobalWit
 $failures += assertMessageCount('treebuilder global with extension', $tbGlobalWith, 'tests/fixtures-treebuilder-global/GlobalTreeBuilderNegative.php', 'non-existent-method', 'EnumNodeDefinition', 1);
 $failures += assertMessageCount('treebuilder global with extension', $tbGlobalWith, 'tests/fixtures-treebuilder-global/GlobalTreeBuilderNegative.php', 'non-existent-method', 'ScalarNodeDefinition', 1);
 
+// Mago runs before-analysis hooks in one worker only. With several workers, each one
+// has to build the TreeBuilder root-type index for itself.
+$tbWorkersWith = analyze(false, 'tests/mago-treebuilder-workers.toml');
+$failures += assertHistograms('treebuilder global with 4 workers', $tbWorkersWith, [
+    'tests/fixtures-treebuilder-global/GlobalTreeBuilder.php' => [],
+    'tests/fixtures-treebuilder-global/GlobalTreeBuilderNegative.php' => [
+        'non-existent-method' => 2,
+    ],
+]);
+$failures += assertMessageCount('treebuilder global with 4 workers', $tbWorkersWith, 'tests/fixtures-treebuilder-global/GlobalTreeBuilderNegative.php', 'non-existent-method', 'EnumNodeDefinition', 1);
+$failures += assertMessageCount('treebuilder global with 4 workers', $tbWorkersWith, 'tests/fixtures-treebuilder-global/GlobalTreeBuilderNegative.php', 'non-existent-method', 'ScalarNodeDefinition', 1);
+
 $lifecycleWith = analyze(false, 'tests/mago-lifecycle.toml');
 $lifecycleWithout = analyze(true, 'tests/mago-lifecycle.toml');
 $failures += assertHistograms('lifecycle with extension', $lifecycleWith, [

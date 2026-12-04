@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace MagoSymfony\Analyzer\Providers;
 
-use Mago\Sdk\Analyzer\BeforeAnalysisContext;
-use Mago\Sdk\Analyzer\BeforeAnalysisHook;
+use Mago\Sdk\Analyzer\Codebase;
 use Mago\Sdk\Analyzer\Metadata\MetadataFlags;
 use Mago\Sdk\Span;
+use ReflectionException;
+use ReflectionProperty;
+use Revolt\EventLoop;
+use Revolt\EventLoop\Suspension;
 
 use function array_key_exists;
 use function array_keys;
@@ -20,8 +23,11 @@ use function get_defined_functions;
 use function getcwd;
 use function is_array;
 use function is_file;
+use function is_int;
+use function is_object;
 use function is_string;
 use function ltrim;
+use function property_exists;
 use function str_contains;
 use function str_starts_with;
 use function stripos;
@@ -60,8 +66,12 @@ use const T_WHILE;
 use const T_WHITESPACE;
 
 /**
- * Indexes `TreeBuilder::getRootNode()` calls by exact byte span using PHP's tokenizer
- * during `BeforeAnalysisHook`, avoiding eager CST transport across the codebase.
+ * Indexes `TreeBuilder::getRootNode()` calls by exact byte span using PHP's tokenizer,
+ * avoiding eager CST transport across the codebase.
+ *
+ * Each worker builds its own copy on the first lookup of an analysis, and builds it
+ * again when Mago starts a new analysis generation. Mago runs before-analysis hooks in
+ * one worker of the pool only, so an index filled there stays empty in the others.
  *
  * Returns one of:
  * - concrete normalized root type (`'scalar'`, `'enum'`, `'integer'`, ..., `'array'`)
@@ -71,7 +81,7 @@ use const T_WHITESPACE;
  *
  * @internal
  */
-final class TreeBuilderRootNodeIndex implements BeforeAnalysisHook
+final class TreeBuilderRootNodeIndex
 {
     public const AMBIGUOUS = '__ambiguous__';
 
@@ -87,21 +97,121 @@ final class TreeBuilderRootNodeIndex implements BeforeAnalysisHook
         'enum' => true,
     ];
 
+    private static ?ReflectionProperty $codebaseCache = null;
+
+    private static bool $generationUnavailable = false;
+
     /** @var array<string, string> spanKey => normalized root type or self::AMBIGUOUS */
     private array $rootTypeBySpan = [];
 
     private bool $hasNonArrayRoot = false;
 
-    public function beforeAnalysis(BeforeAnalysisContext $context): void
+    private bool $built = false;
+
+    private bool $building = false;
+
+    /** The analysis generation the index was built for, null when it can't be read. */
+    private ?int $generation = null;
+
+    /**
+     * Requests waiting for a build that another request started.
+     *
+     * @var list<Suspension<null>>
+     */
+    private array $waiting = [];
+
+    public function rootTypeForSpan(Span $span, Codebase $codebase): ?string
     {
+        if ($span->start === 0 && $span->end === 0) {
+            return null;
+        }
+
+        $this->ensureBuilt($codebase);
+        if (!$this->hasNonArrayRoot) {
+            return null;
+        }
+
+        $key = $span->start . ':' . $span->end;
+
+        return $this->rootTypeBySpan[$key] ?? null;
+    }
+
+    /**
+     * Builds the index once per analysis generation, even when several requests ask at
+     * the same time.
+     *
+     * The worker runs each request in its own fiber, and a codebase query suspends the
+     * fiber. Without the wait, every request that arrives during a build starts its own
+     * build. When the generation can't be read, the first build stays for the worker's
+     * lifetime.
+     */
+    private function ensureBuilt(Codebase $codebase): void
+    {
+        $generation = self::generationOf($codebase);
+        while (!$this->built || ($generation !== null && $generation !== $this->generation)) {
+            if ($this->building) {
+                /** @var Suspension<null> $suspension */
+                $suspension = EventLoop::getSuspension();
+                $this->waiting[] = $suspension;
+                $suspension->suspend();
+
+                continue;
+            }
+
+            $this->building = true;
+            try {
+                $this->build($codebase);
+                $this->generation = $generation;
+                $this->built = true;
+            } finally {
+                $this->building = false;
+                $waiting = $this->waiting;
+                $this->waiting = [];
+                foreach ($waiting as $suspension) {
+                    $suspension->resume();
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the analysis generation of the codebase, or null when it can't be read.
+     *
+     * Mago moves the generation with every analysis, including each run of a watch or
+     * editor session. The SDK keeps it on the metadata cache behind `Codebase` and
+     * doesn't expose it, so it is read by reflection.
+     */
+    private static function generationOf(Codebase $codebase): ?int
+    {
+        if (self::$generationUnavailable) {
+            return null;
+        }
+
+        try {
+            self::$codebaseCache ??= new ReflectionProperty(Codebase::class, 'cache');
+            $cache = self::$codebaseCache->getValue($codebase);
+            if (is_object($cache) && property_exists($cache, 'generation') && is_int($cache->generation)) {
+                return $cache->generation;
+            }
+        } catch (ReflectionException) {
+        }
+
+        self::$generationUnavailable = true;
+
+        return null;
+    }
+
+    private function build(Codebase $codebase): void
+    {
+        $this->built = false;
         $this->rootTypeBySpan = [];
         $this->hasNonArrayRoot = false;
 
-        if (!$context->codebase->classLikeExists(self::LOWER_TREE_BUILDER)) {
+        if (!$codebase->classLikeExists(self::LOWER_TREE_BUILDER)) {
             return;
         }
 
-        $files = $this->collectCandidateFiles($context);
+        $files = $this->collectCandidateFiles($codebase);
         if ($files === []) {
             return;
         }
@@ -140,17 +250,6 @@ final class TreeBuilderRootNodeIndex implements BeforeAnalysisHook
         }
     }
 
-    public function rootTypeForSpan(Span $span): ?string
-    {
-        if (!$this->hasNonArrayRoot || ($span->start === 0 && $span->end === 0)) {
-            return null;
-        }
-
-        $key = $span->start . ':' . $span->end;
-
-        return $this->rootTypeBySpan[$key] ?? null;
-    }
-
     private const STUB_NAMESPACE_PREFIXES = [
         'aerospike\\',
         'amqp\\',
@@ -179,7 +278,7 @@ final class TreeBuilderRootNodeIndex implements BeforeAnalysisHook
     /**
      * @return list<string>
      */
-    private function collectCandidateFiles(BeforeAnalysisContext $context): array
+    private function collectCandidateFiles(Codebase $codebase): array
     {
         $internalClasses = [];
         foreach (get_declared_classes() as $declared) {
@@ -187,7 +286,7 @@ final class TreeBuilderRootNodeIndex implements BeforeAnalysisHook
         }
 
         $classQuery = [];
-        foreach ($context->codebase->getClassNames() as $name) {
+        foreach ($codebase->getClassNames() as $name) {
             $lower = strtolower($name);
             if (isset($internalClasses[$lower]) || self::isStubNamespace($lower)) {
                 continue;
@@ -197,7 +296,7 @@ final class TreeBuilderRootNodeIndex implements BeforeAnalysisHook
 
         $files = [];
         if ($classQuery !== []) {
-            foreach ($context->codebase->getMultipleClasses($classQuery) as $meta) {
+            foreach ($codebase->getMultipleClasses($classQuery) as $meta) {
                 if ($meta !== null && $meta->flags->contains(MetadataFlags::USER_DEFINED)) {
                     $file = $meta->location->file;
                     if (is_string($file) && $file !== '' && !str_contains($file, '/vendor/') && !str_starts_with($file, 'vendor/')) {
@@ -213,7 +312,7 @@ final class TreeBuilderRootNodeIndex implements BeforeAnalysisHook
         }
 
         $fnQuery = [];
-        foreach ($context->codebase->getFunctionNames() as $fnName) {
+        foreach ($codebase->getFunctionNames() as $fnName) {
             $lower = strtolower($fnName);
             if (isset($internalFunctions[$lower]) || self::isStubNamespace($lower)) {
                 continue;
@@ -222,7 +321,7 @@ final class TreeBuilderRootNodeIndex implements BeforeAnalysisHook
         }
 
         if ($fnQuery !== []) {
-            foreach ($context->codebase->getMultipleFunctions($fnQuery) as $fnMeta) {
+            foreach ($codebase->getMultipleFunctions($fnQuery) as $fnMeta) {
                 if ($fnMeta !== null && $fnMeta->flags->contains(MetadataFlags::USER_DEFINED)) {
                     $file = $fnMeta->location->file;
                     if (is_string($file) && $file !== '' && !str_contains($file, '/vendor/') && !str_starts_with($file, 'vendor/')) {

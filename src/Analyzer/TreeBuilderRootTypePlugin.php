@@ -37,7 +37,6 @@ final class TreeBuilderRootTypePlugin implements Plugin
 
     public function register(PluginRegistry $registry): void
     {
-        $registry->registerBeforeAnalysisHook($this->index);
         $registry->registerMethodReturnTypeProvider(new RootNodeReturnTypeProvider($this->index));
         $registry->registerMethodReturnTypeProvider(new ConfigEndReturnTypeProvider());
         $registry->registerMethodCallAnalysisHook(new TreeBuilderRootNodeHook($this->index));

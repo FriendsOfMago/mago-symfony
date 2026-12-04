@@ -75,7 +75,7 @@ final class RootNodeReturnTypeProvider implements MethodReturnTypeProvider
         }
 
         if ($provenRootType === null && $this->index !== null) {
-            $indexed = $this->index->rootTypeForSpan($context->invocation->span);
+            $indexed = $this->index->rootTypeForSpan($context->invocation->span, $context->codebase);
             if ($indexed === TreeBuilderRootNodeIndex::AMBIGUOUS) {
                 return null;
             }
