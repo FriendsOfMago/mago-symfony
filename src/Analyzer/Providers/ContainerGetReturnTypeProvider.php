@@ -83,12 +83,6 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
 
     public function getReturnType(ReturnTypeProviderContext $context): ?Type
     {
-        // Neither value is known when a spread argument fills the id or the flag position.
-        $arguments = $context->invocation->arguments;
-        if (($arguments[0] ?? null)?->unpacked === true || ($arguments[1] ?? null)?->unpacked === true) {
-            return null;
-        }
-
         $id = $context->invocation->getArgument(0, 'id')?->type?->getLiteralString();
         if ($id === null) {
             return null;
@@ -99,9 +93,23 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
             return null;
         }
 
-        $invalidBehavior = $this->findBehaviorArgument($context);
+        // A call with fewer than two arguments doesn't pass a flag.
+        $invalidBehavior = $context->invocation->arguments[1] ?? null;
         if ($invalidBehavior === null) {
             return $serviceType;
+        }
+
+        // The flag's value isn't known when a spread argument fills its position.
+        // A spread in the id position already fails the literal id check above.
+        if ($invalidBehavior->unpacked) {
+            return null;
+        }
+
+        if ($invalidBehavior->name !== null) {
+            $invalidBehavior = $this->findNamedBehaviorArgument($context);
+            if ($invalidBehavior === null) {
+                return $serviceType;
+            }
         }
 
         $flagType = $invalidBehavior->type;
@@ -132,21 +140,14 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         return $this->makeNullable($id, $serviceType);
     }
 
-    private function findBehaviorArgument(ReturnTypeProviderContext $context): ?Argument
+    /**
+     * Returns the named argument that passes the flag, matched by the called get() method's parameter name.
+     */
+    private function findNamedBehaviorArgument(ReturnTypeProviderContext $context): ?Argument
     {
         $invocation = $context->invocation;
-        $positional = $invocation->arguments[1] ?? null;
-        if ($positional !== null && $positional->name === null) {
-            return $positional;
-        }
-
-        $parameter = null;
+        $parameter = InvalidBehaviorParameter::nameFor($context->codebase, $invocation->declaringClass);
         foreach ($invocation->arguments as $argument) {
-            if ($argument->name === null) {
-                continue;
-            }
-
-            $parameter ??= InvalidBehaviorParameter::nameFor($context->codebase, $invocation->declaringClass);
             if ($argument->name === $parameter) {
                 return $argument;
             }
