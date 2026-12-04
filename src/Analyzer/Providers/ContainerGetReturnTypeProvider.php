@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MagoSymfony\Analyzer\Providers;
 
+use Mago\Sdk\Analyzer\Argument;
 use Mago\Sdk\Analyzer\Metadata\ClassLikeKind;
 use Mago\Sdk\Analyzer\MethodReturnTypeProvider;
 use Mago\Sdk\Analyzer\MethodTarget;
@@ -82,6 +83,12 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
 
     public function getReturnType(ReturnTypeProviderContext $context): ?Type
     {
+        // Neither value is known when a spread argument fills the id or the flag position.
+        $arguments = $context->invocation->arguments;
+        if (($arguments[0] ?? null)?->unpacked === true || ($arguments[1] ?? null)?->unpacked === true) {
+            return null;
+        }
+
         $id = $context->invocation->getArgument(0, 'id')?->type?->getLiteralString();
         if ($id === null) {
             return null;
@@ -92,7 +99,7 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
             return null;
         }
 
-        $invalidBehavior = $context->invocation->getArgument(1, 'invalidBehavior');
+        $invalidBehavior = $this->findBehaviorArgument($context);
         if ($invalidBehavior === null) {
             return $serviceType;
         }
@@ -123,6 +130,29 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
 
         // Container returns null for flag 0, despite ContainerInterface's conditional PHPDoc.
         return $this->makeNullable($id, $serviceType);
+    }
+
+    private function findBehaviorArgument(ReturnTypeProviderContext $context): ?Argument
+    {
+        $invocation = $context->invocation;
+        $positional = $invocation->arguments[1] ?? null;
+        if ($positional !== null && $positional->name === null) {
+            return $positional;
+        }
+
+        $parameter = null;
+        foreach ($invocation->arguments as $argument) {
+            if ($argument->name === null) {
+                continue;
+            }
+
+            $parameter ??= InvalidBehaviorParameter::nameFor($context->codebase, $invocation->declaringClass);
+            if ($argument->name === $parameter) {
+                return $argument;
+            }
+        }
+
+        return null;
     }
 
     private function resolveServiceType(string $id, ReturnTypeProviderContext $context): ?Type

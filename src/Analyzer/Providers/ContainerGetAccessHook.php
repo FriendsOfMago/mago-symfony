@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MagoSymfony\Analyzer\Providers;
 
+use Closure;
 use Mago\Sdk\Analyzer\FileAnalysisRequirement;
 use Mago\Sdk\Analyzer\MethodCallAnalysisHook;
 use Mago\Sdk\Analyzer\MethodTarget;
@@ -86,7 +87,7 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
             return;
         }
 
-        $idIndex = $this->findArgumentIndex($context->source, $context->node, 0, 'id');
+        $idIndex = $this->findArgumentIndex($context->source, $context->node, 0, static fn(): string => 'id');
         if ($idIndex === null) {
             return;
         }
@@ -97,7 +98,12 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
             return;
         }
 
-        $behaviorIndex = $this->findArgumentIndex($context->source, $context->node, 1, 'invalidBehavior');
+        $behaviorIndex = $this->findArgumentIndex(
+            $context->source,
+            $context->node,
+            1,
+            static fn(): string => InvalidBehaviorParameter::nameFor($context->codebase, self::receiverClass($context)),
+        );
         if ($behaviorIndex !== null) {
             $behavior = $context->argumentTypes[$behaviorIndex]?->getLiteralInt();
             if ($behavior !== self::EXCEPTION_ON_INVALID_REFERENCE) {
@@ -221,7 +227,27 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
         return null;
     }
 
-    private function findArgumentIndex(SourceFile $source, Node $call, int $position, string $name): ?int
+    /**
+     * Returns the class name of a receiver with exactly one named object type.
+     */
+    private static function receiverClass(NodeAnalysisContext $context): ?string
+    {
+        $atomics = $context->receiverType->atomicTypes ?? [];
+        if (count($atomics) !== 1 || !$atomics[0] instanceof NamedObjectType) {
+            return null;
+        }
+
+        return $atomics[0]->name;
+    }
+
+    /**
+     * Returns the source index of the argument at the given position or with the given name.
+     *
+     * The name is resolved only when the call has a named argument.
+     *
+     * @param Closure(): string $name
+     */
+    private function findArgumentIndex(SourceFile $source, Node $call, int $position, Closure $name): ?int
     {
         $argumentList = null;
         foreach ($source->getChildren($call) as $child) {
@@ -236,6 +262,7 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
 
         $sourceIndex = 0;
         $positionalIndex = 0;
+        $resolvedName = null;
         foreach ($source->getChildren($argumentList) as $argument) {
             $variant = $source->getChildren($argument)[0] ?? null;
             if ($variant === null) {
@@ -250,7 +277,8 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
                 $sourceIndex++;
             } elseif ($variant->kind === NodeKind::NamedArgument) {
                 $parts = $source->getChildren($variant);
-                if (isset($parts[0]) && $source->getText($parts[0]) === $name) {
+                $resolvedName ??= $name();
+                if (isset($parts[0]) && $source->getText($parts[0]) === $resolvedName) {
                     return $sourceIndex;
                 }
                 $sourceIndex++;

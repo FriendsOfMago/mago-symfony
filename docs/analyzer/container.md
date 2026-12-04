@@ -29,6 +29,10 @@ When you pass the second argument `$invalidBehavior` to `get()`, the provider ad
 | `Container`, `ContainerInterface`, `ServiceLocator`, `ServiceProviderInterface` | `RUNTIME_EXCEPTION_ON_INVALID_REFERENCE` (`0`) | `Service\|null` |
 | Any container | `NULL_ON_INVALID_REFERENCE` (`2`), `IGNORE_ON_INVALID_REFERENCE` (`3`), `IGNORE_ON_UNINITIALIZED_REFERENCE` (`4`), or a wider `int` | `Service\|null` |
 
+The flag is read by position or by name. A named flag must use the parameter name of the called `get()` method, so containers that rename the parameter are covered too. Drupal's container names it `$invalid_behavior`.
+
+A call with a spread argument in the id or flag position, such as `get(...$args)` or `get($id, ...$rest)`, keeps Mago's own return type.
+
 ## Parameter return types
 
 When loaded container XML or JSON metadata includes parameters, `ParameterReturnTypeProvider` targets four methods:
@@ -49,6 +53,6 @@ When a compiled container XML dump is loaded, `ContainerGetAccessHook` inspects 
 | [`symfony/private-service-access`](diagnostics.md#symfonyprivate-service-access) | error | On | Reports a throwing `get()` lookup of a private service or private alias. |
 | [`symfony/unknown-service-id`](diagnostics.md#symfonyunknown-service-id) | error | Opt-in | Reports a throwing `get()` lookup of a literal ID missing from the compiled XML when `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES=1`. |
 
-Both checks skip `ContainerBuilder`, `ServiceLocator`, `ServiceProviderInterface`, `TestContainer`, PHPUnit `TestCase` subclasses, and calls that pass a non-throwing `$invalidBehavior` flag.
+Both checks skip `ContainerBuilder`, `ServiceLocator`, `ServiceProviderInterface`, `TestContainer`, PHPUnit `TestCase` subclasses, and calls that pass a non-throwing `$invalidBehavior` flag. As with return types, a named flag must use the parameter name of the called `get()` method.
 
 See [Configuration](../setup/configuration.md) for container XML and JSON map loading rules.

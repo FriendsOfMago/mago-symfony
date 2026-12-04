@@ -129,6 +129,15 @@ $expected = [
                 'non-existent-method' => 1,
                 'possible-method-access-on-null' => 8,
             ],
+        // A renamed flag parameter keeps its nullability; a spread before the flag keeps Mago's own type.
+        'tests/fixtures/ContainerParameterNames.php' => [
+            'incompatible-parameter-name' => 1,
+        ],
+        'tests/fixtures/ContainerParameterNamesNegative.php' => [
+            'ambiguous-object-method-access' => 2,
+            'possible-method-access-on-null' => 2,
+            'possibly-invalid-argument' => 2,
+        ],
         'tests/fixtures/ContainerMap.php' => [],
         'tests/fixtures/ContainerMapNegative.php' => [
             'mixed-method-access' => 2,
@@ -261,6 +270,21 @@ $expected = [
                 'ambiguous-object-method-access' => 9,
                 'possible-method-access-on-null' => 8,
             ],
+        'tests/fixtures/ContainerParameterNames.php' => $magoAtLeast161
+            ? [
+                'ambiguous-object-method-access' => 3,
+                'incompatible-parameter-name' => 1,
+            ]
+            : [
+                'ambiguous-object-method-access' => 3,
+                'incompatible-parameter-name' => 1,
+                'possible-method-access-on-null' => 2,
+            ],
+        'tests/fixtures/ContainerParameterNamesNegative.php' => [
+            'ambiguous-object-method-access' => 4,
+            'possible-method-access-on-null' => 2,
+            'possibly-invalid-argument' => 2,
+        ],
         'tests/fixtures/ContainerMap.php' => [
             'mixed-method-access' => 4,
             'mixed-return-statement' => 1,
@@ -409,6 +433,17 @@ $sites = [
             '26:possible-method-access-on-null',
             ...($magoAtLeast161 ? ['26:possibly-invalid-argument', '26:template-constraint-violation'] : []),
             '31:non-existent-method',
+        ],
+        'tests/fixtures/ContainerParameterNames.php' => [
+            '14:incompatible-parameter-name',
+        ],
+        'tests/fixtures/ContainerParameterNamesNegative.php' => [
+            '13:possible-method-access-on-null',
+            '14:possible-method-access-on-null',
+            '23:ambiguous-object-method-access',
+            '23:possibly-invalid-argument',
+            '24:ambiguous-object-method-access',
+            '24:possibly-invalid-argument',
         ],
         'tests/fixtures/ContainerMap.php' => [],
         'tests/fixtures/ContainerMapNegative.php' => [
@@ -631,6 +666,11 @@ $xmlExpected = [
             'possibly-invalid-argument' => 1,
             'possibly-null-argument' => 1,
         ],
+        // A non-throwing flag passed by Drupal's parameter name skips the private-service check.
+        'tests/fixtures-xml/ContainerXmlParameterNames.php' => [
+            'incompatible-parameter-name' => 1,
+            'symfony/private-service-access' => 1,
+        ],
         'tests/fixtures-xml/ConsoleCommandNegative.php' => [
             'symfony/unknown-console-argument' => 10,
             'symfony/unknown-console-option' => $isSymfony7 ? 17 : 18,
@@ -722,6 +762,9 @@ $xmlExpected = [
             'possible-method-access-on-null' => $magoAtLeast161 ? 0 : 1,
             'possibly-invalid-argument' => 4,
             'possibly-null-argument' => 4,
+        ],
+        'tests/fixtures-xml/ContainerXmlParameterNames.php' => [
+            'incompatible-parameter-name' => 1,
         ],
         'tests/fixtures-xml/ConsoleCommandNegative.php' => [],
         'tests/fixtures-xml/Wave4ContractsNegative.php' => [
@@ -830,6 +873,12 @@ $xmlExpected = [
 foreach ([false => 'xml with extension', true => 'xml --no-extensions'] as $disabled => $label) {
     $failures += assertHistograms($label, $disabled ? $xmlWithout : $xmlWith, $xmlExpected[$disabled]);
 }
+$failures += assertSites('xml with extension', $xmlWith, [
+    'tests/fixtures-xml/ContainerXmlParameterNames.php' => [
+        '14:incompatible-parameter-name',
+        '23:symfony/private-service-access',
+    ],
+]);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'user_name', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/SerializerUserDenormalizerNegative.php', 'mixed-method-access', 'getTimestamp', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', 'dryrun', 1);

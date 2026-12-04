@@ -242,13 +242,15 @@
       ],
       "fixture": "<?php function nullable(\\Symfony\\Component\\DependencyInjection\\Container $c): void { $c->get('shop.greeter', \\Symfony\\Component\\DependencyInjection\\Container::RUNTIME_EXCEPTION_ON_INVALID_REFERENCE)?->greet('world'); }",
       "semantics": "Base Container returns null for an absent service with flags 0, 2, 3 and 4; flag 1 throws. ContainerBuilder throws for both 0 and 1. Interface receivers conservatively include null for flag 0 despite conditional PHPDoc.",
-      "analyzer_expectation": "Flag 1 is non-null. Builder 0|1 unions are non-null. Nullable flags and unknown int values retain possible null; reordered named arguments resolve by name.",
+      "analyzer_expectation": "Flag 1 is non-null. Builder 0|1 unions are non-null. Nullable flags and unknown int values retain possible null; reordered named arguments resolve by name, using the parameter name of the called get() method (Drupal's container names it $invalid_behavior). A spread argument in the id or flag position keeps Mago's own return type.",
       "negative_control": "Unguarded nullable accesses report at all eight sites; a missing service method with flag 1 still reports.",
       "priority": "P0",
       "versions": "Mago 1.60.2; Symfony Config 6.4.50, DependencyInjection 6.4.49, service-contracts 3.8.1, psr/container 2.0.2. Runtime and analyzer checks passed on PHP 8.3 and 8.4; matching CI configured. PHPStan and Psalm themselves were not executed.",
       "coverage": [
         "tests/fixtures/ContainerFlags.php",
         "tests/fixtures/ContainerFlagsNegative.php",
+        "tests/fixtures/ContainerParameterNames.php",
+        "tests/fixtures/ContainerParameterNamesNegative.php",
         "tests/run.php",
         "tests/runtime.php"
       ],
@@ -575,7 +577,7 @@
       ],
       "fixture": "<?php function priv(\\Symfony\\Component\\DependencyInjection\\ContainerInterface $c): void { $c->get('xml.private.greeter'); }",
       "semantics": "Compiled Symfony container XML marks public services and aliases with public=\"true\". Fetching a private service directly from ContainerInterface::get() or Container::get() throws ServiceNotFoundException outside ServiceLocator, ContainerBuilder, TestContainer, and TestCase subclasses. ContainerInterface::has() narrowing cannot be expressed in Mago 1.60.2 InvocationAssertions.",
-      "analyzer_expectation": "Report private-service-access on compiled XML containers for direct throwing ContainerInterface/Container::get() calls on private services/aliases, and report unknown-service-id when MAGO_SYMFONY_STRICT_CONTAINER_SERVICES=1 is enabled with throwing invalidBehavior, while skipping ServiceLocator, ContainerBuilder, TestContainer, PHPUnit TestCase subclasses, and non-throwing invalidBehavior flags.",
+      "analyzer_expectation": "Report private-service-access on compiled XML containers for direct throwing ContainerInterface/Container::get() calls on private services/aliases, and report unknown-service-id when MAGO_SYMFONY_STRICT_CONTAINER_SERVICES=1 is enabled with throwing invalidBehavior, while skipping ServiceLocator, ContainerBuilder, TestContainer, PHPUnit TestCase subclasses, and non-throwing invalidBehavior flags, passed by position or by the parameter name of the called get() method ($invalid_behavior on Drupal's container).",
       "negative_control": "ContainerXmlNegative reports 2 private-service-access errors (and 1 unknown-service-id in strict mode, skipping NULL_ON_INVALID_REFERENCE); ContainerXmlUsage (ServiceLocator, ContainerBuilder, AbstractController::$container, public alias) reports 0; symfony-demo corpus passes with 0 added issues.",
       "priority": "P0",
       "versions": "Verified on Mago 1.60.2 / PHP 8.3 against Symfony 6.4, 7.4, and symfony/demo App_KernelDevDebugContainer.xml.",
@@ -583,6 +585,7 @@
         "tests/container.xml",
         "tests/fixtures-xml/ContainerXmlUsage.php",
         "tests/fixtures-xml/ContainerXmlNegative.php",
+        "tests/fixtures-xml/ContainerXmlParameterNames.php",
         "tests/run.php",
         "tests/runtime.php"
       ],
