@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Feature switches on `SymfonyExtension::plugins()`: `container`, `http`, `form`, `serializer`, `messenger`, `console`, `security`, `initializers` and `entryPoints`. Each one defaults to `true` and turns one group of providers and hooks in the `symfony` plugin on or off, so a host extension can take part of the Symfony support. With `container: false`, no container map is loaded and a bad container path doesn't fail registration.
+
 ### Changed
 
 - Self-analysis runs on Mago `1.64.0`. The baseline replaces `impossible-type-comparison`, `redundant-comparison`, `redundant-logical-operation`, and `redundant-null-coalesce` with `redundant-condition-given-docblock-type`, and drops `docblock-type-contradiction` after Mago `1.64.0` resolved all three findings.

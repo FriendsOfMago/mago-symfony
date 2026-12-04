@@ -40,6 +40,24 @@ final class SymfonyExtension
     }
 
     /**
+     * Builds the analyzer plugins with explicit options.
+     *
+     * Each feature switch turns one group of providers and hooks in the
+     * `symfony` plugin on or off. The `symfony` plugin is always returned,
+     * even with every feature off, so `[analyzer]` settings that name it stay
+     * valid.
+     *
+     * @param bool $treeBuilder Adds the `symfony-tree-builder-root` plugin.
+     * @param bool $container Types `ContainerInterface::get()` and `getParameter()`, and reports private and unknown service IDs. When false, no container map is loaded.
+     * @param bool $http Types HttpFoundation request, header and parameter bags, and HttpKernel controller event attributes.
+     * @param bool $form Types `FormInterface::getErrors()`.
+     * @param bool $serializer Types `SerializerInterface::deserialize()` and `DenormalizerInterface::denormalize()`.
+     * @param bool $messenger Types Messenger `getWrappedExceptions()`.
+     * @param bool $console Types Console helpers and checks command arguments and options.
+     * @param bool $security Narrows Security `getUser()` to the configured user class.
+     * @param bool $initializers Registers Symfony class initializers and `#[Required]` property handling.
+     * @param bool $entryPoints Registers Symfony entry points for unused-definition checks.
+     *
      * @return list<Plugin>
      */
     public static function plugins(
@@ -48,6 +66,15 @@ final class SymfonyExtension
         ?string $containerXml = null,
         ?string $containerMap = null,
         ?string $userClass = null,
+        bool $container = true,
+        bool $http = true,
+        bool $form = true,
+        bool $serializer = true,
+        bool $messenger = true,
+        bool $console = true,
+        bool $security = true,
+        bool $initializers = true,
+        bool $entryPoints = true,
     ): array {
         $plugins = [
             new SymfonyPlugin(
@@ -55,6 +82,15 @@ final class SymfonyExtension
                 containerXml: $containerXml,
                 containerMap: $containerMap,
                 userClass: $userClass,
+                container: $container,
+                http: $http,
+                form: $form,
+                serializer: $serializer,
+                messenger: $messenger,
+                console: $console,
+                security: $security,
+                initializers: $initializers,
+                entryPoints: $entryPoints,
             ),
         ];
 

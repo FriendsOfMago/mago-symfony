@@ -28,7 +28,12 @@ use MagoSymfony\Analyzer\Providers\SerializerReturnTypeProvider;
 use MagoSymfony\Analyzer\Providers\ServiceClassMap;
 use MagoSymfony\Analyzer\Providers\WrappedExceptionsReturnTypeProvider;
 
-/** @internal */
+/**
+ * Registers the Symfony providers and hooks. Each feature switch turns one
+ * group of them on or off; see SymfonyExtension::plugins() for the groups.
+ *
+ * @internal
+ */
 final class SymfonyPlugin implements Plugin
 {
     public function __construct(
@@ -36,6 +41,15 @@ final class SymfonyPlugin implements Plugin
         private readonly ?string $containerXml = null,
         private readonly ?string $containerMap = null,
         private readonly ?string $userClass = null,
+        private readonly bool $container = true,
+        private readonly bool $http = true,
+        private readonly bool $form = true,
+        private readonly bool $serializer = true,
+        private readonly bool $messenger = true,
+        private readonly bool $console = true,
+        private readonly bool $security = true,
+        private readonly bool $initializers = true,
+        private readonly bool $entryPoints = true,
     ) {}
 
     public function getDefinition(): PluginDefinition
@@ -50,34 +64,54 @@ final class SymfonyPlugin implements Plugin
 
     public function register(PluginRegistry $registry): void
     {
-        $container = ServiceClassMap::fromOptions(
-            autoDiscovery: $this->containerAutoDiscovery ?? true,
-            containerXml: $this->containerXml,
-            containerMap: $this->containerMap,
-        );
+        // The container map is only loaded when the container feature is on, so
+        // a host without it never reads a container file or fails on a bad path.
+        $container = $this->container
+            ? ServiceClassMap::fromOptions(
+                autoDiscovery: $this->containerAutoDiscovery ?? true,
+                containerXml: $this->containerXml,
+                containerMap: $this->containerMap,
+            )
+            : null;
         $registry->enableProviderMemoization();
-        $registry->registerMethodReturnTypeProvider(new ContainerGetReturnTypeProvider($container));
-        if ($container->hasParameters()) {
-            $registry->registerMethodReturnTypeProvider(new ParameterReturnTypeProvider($container));
+        if ($container !== null) {
+            $registry->registerMethodReturnTypeProvider(new ContainerGetReturnTypeProvider($container));
+            if ($container->hasParameters()) {
+                $registry->registerMethodReturnTypeProvider(new ParameterReturnTypeProvider($container));
+            }
         }
-        $registry->registerMethodReturnTypeProvider(new HeaderBagGetReturnTypeProvider());
-        $registry->registerMethodReturnTypeProvider(new ParameterBagEnumReturnTypeProvider());
-        $registry->registerMethodReturnTypeProvider(new RequestFormatReturnTypeProvider());
-        $registry->registerMethodReturnTypeProvider(new RequestPreferredLanguageReturnTypeProvider());
-        $registry->registerMethodReturnTypeProvider(new ResponseHeaderBagCookiesReturnTypeProvider());
-        $registry->registerMethodReturnTypeProvider(new ConsoleHelperReturnTypeProvider());
-        $registry->registerMethodReturnTypeProvider(new ControllerAttributesReturnTypeProvider());
-        $registry->registerMethodReturnTypeProvider(new FormGetErrorsReturnTypeProvider());
-        $registry->registerMethodReturnTypeProvider(new SerializerReturnTypeProvider());
-        $registry->registerMethodReturnTypeProvider(new WrappedExceptionsReturnTypeProvider());
-        $userClass = $this->resolveUserClass();
+        if ($this->http) {
+            $registry->registerMethodReturnTypeProvider(new HeaderBagGetReturnTypeProvider());
+            $registry->registerMethodReturnTypeProvider(new ParameterBagEnumReturnTypeProvider());
+            $registry->registerMethodReturnTypeProvider(new RequestFormatReturnTypeProvider());
+            $registry->registerMethodReturnTypeProvider(new RequestPreferredLanguageReturnTypeProvider());
+            $registry->registerMethodReturnTypeProvider(new ResponseHeaderBagCookiesReturnTypeProvider());
+            $registry->registerMethodReturnTypeProvider(new ControllerAttributesReturnTypeProvider());
+        }
+        if ($this->console) {
+            $registry->registerMethodReturnTypeProvider(new ConsoleHelperReturnTypeProvider());
+        }
+        if ($this->form) {
+            $registry->registerMethodReturnTypeProvider(new FormGetErrorsReturnTypeProvider());
+        }
+        if ($this->serializer) {
+            $registry->registerMethodReturnTypeProvider(new SerializerReturnTypeProvider());
+        }
+        if ($this->messenger) {
+            $registry->registerMethodReturnTypeProvider(new WrappedExceptionsReturnTypeProvider());
+        }
+        $userClass = $this->security ? $this->resolveUserClass() : null;
         if ($userClass !== null) {
             $registry->registerMethodReturnTypeProvider(new SecurityUserReturnTypeProvider($userClass));
         }
-        self::registerClassInitializers($registry);
-        $registry->registerIssueFilterHook(new RequiredPropertyIssueFilter());
-        self::registerEntryPoints($registry);
-        if ($container->isXmlLoaded()) {
+        if ($this->initializers) {
+            self::registerClassInitializers($registry);
+            $registry->registerIssueFilterHook(new RequiredPropertyIssueFilter());
+        }
+        if ($this->entryPoints) {
+            self::registerEntryPoints($registry);
+        }
+        if ($container !== null && $container->isXmlLoaded()) {
             $registry->registerMethodCallAnalysisHook(
                 new ContainerGetAccessHook(
                     $container,
@@ -85,7 +119,9 @@ final class SymfonyPlugin implements Plugin
                 ),
             );
         }
-        $registry->registerClassLikeAnalysisHook(new ConsoleCommandArgumentsHook());
+        if ($this->console) {
+            $registry->registerClassLikeAnalysisHook(new ConsoleCommandArgumentsHook());
+        }
     }
 
     private function resolveUserClass(): ?string

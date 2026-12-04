@@ -869,4 +869,118 @@ try {
     @rmdir($autoTmpDir);
 }
 
+/**
+ * Registers the plugin into a fresh registry and lists the short class names of
+ * its providers and hooks, plus `class initializers` and `entry points` when it
+ * registered any declarative ones.
+ *
+ * @return list<string>
+ */
+function registeredParts(\Mago\Sdk\Analyzer\Plugin $plugin): array
+{
+    $registry = new \Mago\Sdk\Analyzer\PluginRegistry();
+    $plugin->register($registry);
+    $parts = [];
+    foreach ([
+        ...$registry->getMethodReturnTypeProviders(),
+        ...$registry->getClassInitializerProviders(),
+        ...$registry->getIssueFilterHooks(),
+        ...$registry->getMethodCallAnalysisHooks(),
+        ...$registry->getClassLikeAnalysisHooks(),
+    ] as $registered) {
+        $parts[(new ReflectionClass($registered))->getShortName()] = true;
+    }
+    // Mago SDKs before 1.62.0 don't have declarative class initializers.
+    if (
+        method_exists($registry, 'getClassInitializers')
+        && ($registry->getClassInitializers() !== [] || $registry->getAttributedClassInitializers() !== [])
+    ) {
+        $parts['class initializers'] = true;
+    }
+    if ($registry->getEntryPoints() !== [] || $registry->getAttributedEntryPoints() !== []) {
+        $parts['entry points'] = true;
+    }
+    $names = array_keys($parts);
+    sort($names);
+
+    return $names;
+}
+
+$declarativeInitializers = method_exists(\Mago\Sdk\Analyzer\PluginRegistry::class, 'registerAttributedClassInitializer');
+$featureGroups = [
+    'container' => ['ContainerGetAccessHook', 'ContainerGetReturnTypeProvider', 'ParameterReturnTypeProvider'],
+    'http' => [
+        'ControllerAttributesReturnTypeProvider',
+        'HeaderBagGetReturnTypeProvider',
+        'ParameterBagEnumReturnTypeProvider',
+        'RequestFormatReturnTypeProvider',
+        'RequestPreferredLanguageReturnTypeProvider',
+        'ResponseHeaderBagCookiesReturnTypeProvider',
+    ],
+    'form' => ['FormGetErrorsReturnTypeProvider'],
+    'serializer' => ['SerializerReturnTypeProvider'],
+    'messenger' => ['WrappedExceptionsReturnTypeProvider'],
+    'console' => ['ConsoleCommandArgumentsHook', 'ConsoleHelperReturnTypeProvider'],
+    'security' => ['SecurityUserReturnTypeProvider'],
+    'initializers' => [
+        'RequiredPropertyIssueFilter',
+        $declarativeInitializers ? 'class initializers' : 'RequiredInitializerProvider',
+    ],
+    'entryPoints' => ['entry points'],
+];
+$switchOptions = [
+    'treeBuilder' => false,
+    'containerXml' => __DIR__ . '/container.xml',
+    'userClass' => 'SymfonyFixture\\User',
+];
+$allParts = array_merge(...array_values($featureGroups));
+sort($allParts);
+check(
+    registeredParts(\MagoSymfony\SymfonyExtension::plugins(...$switchOptions)[0]) === $allParts,
+    'SymfonyExtension::plugins() registers every feature group by default',
+);
+foreach ($featureGroups as $feature => $groupParts) {
+    $switchedOff = \MagoSymfony\SymfonyExtension::plugins(...$switchOptions, ...[$feature => false]);
+    check(
+        count($switchedOff) === 1 && $switchedOff[0]->getDefinition()->identifier === 'symfony',
+        "SymfonyExtension::plugins({$feature}: false) keeps the symfony plugin",
+    );
+    check(
+        registeredParts($switchedOff[0]) === array_values(array_diff($allParts, $groupParts)),
+        "SymfonyExtension::plugins({$feature}: false) removes only the {$feature} providers and hooks",
+    );
+}
+$allOff = \MagoSymfony\SymfonyExtension::plugins(
+    ...$switchOptions,
+    ...array_fill_keys(array_keys($featureGroups), false),
+);
+check(
+    count($allOff) === 1
+    && $allOff[0]->getDefinition()->identifier === 'symfony'
+    && registeredParts($allOff[0]) === [],
+    'SymfonyExtension::plugins() with every feature off keeps an empty symfony plugin',
+);
+
+$prevSwitchEnvXml = getenv(\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE);
+try {
+    putenv(\MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE . '=' . __DIR__ . '/missing-container.xml');
+    check(
+        !in_array(
+            'ContainerGetReturnTypeProvider',
+            registeredParts(\MagoSymfony\SymfonyExtension::plugins(
+                treeBuilder: false,
+                containerXml: __DIR__ . '/missing-container.xml',
+                container: false,
+            )[0]),
+            true,
+        ),
+        'SymfonyExtension::plugins(container: false) does not load a container file, even from a bad path',
+    );
+} finally {
+    putenv(
+        \MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE
+        . ($prevSwitchEnvXml !== false ? '=' . $prevSwitchEnvXml : ''),
+    );
+}
+
 fwrite(STDOUT, "Symfony runtime contracts PASS\n\n");
