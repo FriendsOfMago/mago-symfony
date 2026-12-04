@@ -11,10 +11,12 @@ use RuntimeException;
  * compiled Symfony container XML dump or a JSON map.
  *
  * Resolution order:
- * 1. MAGO_SYMFONY_CONTAINER_XML (compiled Symfony container XML)
- * 2. MAGO_SYMFONY_CONTAINER_MAP (XML if ending in .xml, otherwise JSON)
- * 3. .mago/symfony-container.json
- * 4. var/cache/dev/*Container.xml, then var/cache/test/*Container.xml
+ * 1. The containerXml option (compiled Symfony container XML)
+ * 2. The containerMap option (XML if ending in .xml, otherwise JSON)
+ * 3. MAGO_SYMFONY_CONTAINER_XML, unless the environment option is false
+ * 4. MAGO_SYMFONY_CONTAINER_MAP, unless the environment option is false
+ * 5. .mago/symfony-container.json, unless auto-discovery is off
+ * 6. var/cache/dev/*Container.xml, then var/cache/test/*Container.xml, unless auto-discovery is off
  *
  * @phpstan-import-type ServiceFactory from ContainerXmlLoader
  * @phpstan-import-type ParameterDescriptor from ContainerXmlLoader
@@ -76,6 +78,7 @@ final class ServiceClassMap
         bool $autoDiscovery = true,
         ?string $containerXml = null,
         ?string $containerMap = null,
+        bool $environment = true,
     ): self {
         if ($containerXml !== null && $containerXml !== '') {
             return self::fromExplicitXmlFile($containerXml, 'containerXml');
@@ -89,12 +92,12 @@ final class ServiceClassMap
             return self::fromExplicitJsonFile($containerMap, 'containerMap');
         }
 
-        $xmlPath = getenv(self::XML_ENVIRONMENT_VARIABLE);
+        $xmlPath = $environment ? getenv(self::XML_ENVIRONMENT_VARIABLE) : false;
         if ($xmlPath !== false && $xmlPath !== '') {
             return self::fromExplicitXmlFile($xmlPath, self::XML_ENVIRONMENT_VARIABLE);
         }
 
-        $mapPath = getenv(self::ENVIRONMENT_VARIABLE);
+        $mapPath = $environment ? getenv(self::ENVIRONMENT_VARIABLE) : false;
         if ($mapPath !== false && $mapPath !== '') {
             if (str_ends_with(strtolower($mapPath), '.xml')) {
                 return self::fromExplicitXmlFile($mapPath, self::ENVIRONMENT_VARIABLE);

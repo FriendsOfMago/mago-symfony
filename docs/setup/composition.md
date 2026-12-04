@@ -81,6 +81,8 @@ SymfonyExtension::plugins(
     bool $security = true,
     bool $initializers = true,
     bool $entryPoints = true,
+    bool $environment = true,
+    ?bool $strictContainerServices = null,
 ): array
 ```
 
@@ -93,6 +95,10 @@ Pass the parameters by name.
 | `$containerXml` | Explicit path to a compiled container XML file. Overrides environment variables and auto-discovery. |
 | `$containerMap` | Explicit path to a JSON container map or `.xml` dump. Used when `$containerXml` is unset. |
 | `$userClass` | Explicit `UserInterface` implementation FQCN. Overrides `MAGO_SYMFONY_USER_CLASS`. |
+| `$environment` | Reads the `MAGO_SYMFONY_*` [environment variables](configuration.md#environment-variables) when `true`. Pass `false` to read none of them, so only the parameters set here apply. |
+| `$strictContainerServices` | Turns [`symfony/unknown-service-id`](../analyzer/diagnostics.md#symfonyunknown-service-id) on or off. When `null`, `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES` decides, or the diagnostic stays off with `$environment: false`. |
+
+Explicit parameters override the matching environment variables. A parameter left unset falls back to its environment variable. So a `MAGO_SYMFONY_CONTAINER_XML` exported in the shell for Symfony work also applies to an extension that embeds `mago-symfony`, and a bad path in it fails `mago analyze`. This happens even when the `symfony` plugin is turned off in `[analyzer]`, because Mago calls `register()` on every plugin of an extension. An extension that embeds `mago-symfony` should pass `environment: false`.
 
 Example custom worker combining Symfony plugins with project-specific plugins in one `Mago\Sdk\Extension`:
 
@@ -134,7 +140,7 @@ $extension = new Extension(
 
 ### Feature switches
 
-The `bool` parameters after `$userClass` turn groups of providers and hooks in the `symfony` plugin on or off. They all default to `true`. `plugins()` always returns the `symfony` plugin, even with every feature off, so `[analyzer]` settings that name `symfony` keep working.
+The `bool` parameters after `$userClass` turn groups of providers and hooks in the `symfony` plugin on or off. They all default to `true`. `plugins()` always returns the `symfony` plugin, even with every feature off, so `[analyzer]` settings that name `symfony` keep working. Turning off `$container` or `$security` also stops the environment variables of that feature from being read.
 
 | Parameter | Providers and hooks |
 | --- | --- |
@@ -157,6 +163,7 @@ $plugins = SymfonyExtension::plugins(
     treeBuilder: false,
     container: false,
     console: false,
+    environment: false,
 );
 ```
 

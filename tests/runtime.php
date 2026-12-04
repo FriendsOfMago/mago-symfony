@@ -983,4 +983,112 @@ try {
     );
 }
 
+/**
+ * Returns the strict unknown-service flag of the registered ContainerGetAccessHook,
+ * or null when the plugin didn't register one.
+ */
+function strictUnknownServicesOf(\Mago\Sdk\Analyzer\Plugin $plugin): ?bool
+{
+    $registry = new \Mago\Sdk\Analyzer\PluginRegistry();
+    $plugin->register($registry);
+    foreach ($registry->getMethodCallAnalysisHooks() as $hook) {
+        if ($hook instanceof \MagoSymfony\Analyzer\Providers\ContainerGetAccessHook) {
+            $value = (new ReflectionProperty($hook, 'strictUnknownServices'))->getValue($hook);
+            check(is_bool($value), 'ContainerGetAccessHook::$strictUnknownServices is a bool');
+
+            return $value;
+        }
+    }
+
+    return null;
+}
+
+$environmentVariables = [
+    \MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE => __DIR__ . '/missing-container.xml',
+    \MagoSymfony\Analyzer\Providers\ServiceClassMap::ENVIRONMENT_VARIABLE => __DIR__ . '/missing-container-map.json',
+    \MagoSymfony\Analyzer\Providers\SecurityUserReturnTypeProvider::ENVIRONMENT_VARIABLE => 'SymfonyFixture\\User',
+    \MagoSymfony\Analyzer\Providers\ServiceClassMap::STRICT_UNKNOWN_SERVICES_VARIABLE => '1',
+];
+$previousEnvironment = [];
+foreach ($environmentVariables as $name => $value) {
+    $previousEnvironment[$name] = getenv($name);
+    putenv($name . '=' . $value);
+}
+try {
+    try {
+        registeredParts(\MagoSymfony\SymfonyExtension::plugins(treeBuilder: false, containerAutoDiscovery: false)[0]);
+        throw new LogicException('register() must fail on a bad MAGO_SYMFONY_CONTAINER_XML path by default');
+    } catch (RuntimeException $exception) {
+        check(
+            str_contains($exception->getMessage(), \MagoSymfony\Analyzer\Providers\ServiceClassMap::XML_ENVIRONMENT_VARIABLE),
+            'SymfonyExtension::plugins() reads MAGO_SYMFONY_CONTAINER_XML by default',
+        );
+    }
+
+    $withoutEnvironment = registeredParts(\MagoSymfony\SymfonyExtension::plugins(
+        treeBuilder: false,
+        containerAutoDiscovery: false,
+        environment: false,
+    )[0]);
+    check(
+        !in_array('SecurityUserReturnTypeProvider', $withoutEnvironment, true)
+        && !in_array('ContainerGetAccessHook', $withoutEnvironment, true)
+        && !in_array('ParameterReturnTypeProvider', $withoutEnvironment, true),
+        'SymfonyExtension::plugins(environment: false) ignores the container paths and the user class from the environment',
+    );
+    check(
+        \MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(autoDiscovery: false, environment: false)->classFor('shop.greeter') === null,
+        'ServiceClassMap::fromOptions(environment: false) ignores the container environment variables',
+    );
+    check(
+        strictUnknownServicesOf(\MagoSymfony\SymfonyExtension::plugins(
+            treeBuilder: false,
+            containerXml: __DIR__ . '/container.xml',
+            environment: false,
+        )[0]) === false,
+        'SymfonyExtension::plugins(environment: false) ignores MAGO_SYMFONY_STRICT_CONTAINER_SERVICES',
+    );
+    check(
+        strictUnknownServicesOf(\MagoSymfony\SymfonyExtension::plugins(
+            treeBuilder: false,
+            containerXml: __DIR__ . '/container.xml',
+        )[0]) === true,
+        'SymfonyExtension::plugins() reads MAGO_SYMFONY_STRICT_CONTAINER_SERVICES by default',
+    );
+    check(
+        strictUnknownServicesOf(\MagoSymfony\SymfonyExtension::plugins(
+            treeBuilder: false,
+            containerXml: __DIR__ . '/container.xml',
+            strictContainerServices: false,
+        )[0]) === false,
+        'SymfonyExtension::plugins(strictContainerServices: false) overrides MAGO_SYMFONY_STRICT_CONTAINER_SERVICES',
+    );
+    check(
+        strictUnknownServicesOf(\MagoSymfony\SymfonyExtension::plugins(
+            treeBuilder: false,
+            containerXml: __DIR__ . '/container.xml',
+            environment: false,
+            strictContainerServices: true,
+        )[0]) === true,
+        'SymfonyExtension::plugins(environment: false, strictContainerServices: true) turns on symfony/unknown-service-id',
+    );
+    check(
+        in_array(
+            'SecurityUserReturnTypeProvider',
+            registeredParts(\MagoSymfony\SymfonyExtension::plugins(
+                treeBuilder: false,
+                containerAutoDiscovery: false,
+                userClass: 'SymfonyFixture\\User',
+                environment: false,
+            )[0]),
+            true,
+        ),
+        'SymfonyExtension::plugins(environment: false) keeps an explicit userClass',
+    );
+} finally {
+    foreach ($previousEnvironment as $name => $value) {
+        putenv($name . ($value !== false ? '=' . $value : ''));
+    }
+}
+
 fwrite(STDOUT, "Symfony runtime contracts PASS\n\n");

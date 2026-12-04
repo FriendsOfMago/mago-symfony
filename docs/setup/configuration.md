@@ -4,7 +4,7 @@
 
 ## Environment variables
 
-Pass these variables in `[extension-hosts.symfony] environment` in `mago.toml` or export them in the shell before running `mago analyze`:
+Pass these variables in `[extension-hosts.symfony] environment` in `mago.toml` or export them in the shell before running `mago analyze`. An extension that builds its plugins with `SymfonyExtension::plugins(environment: false)` doesn't read any of them; see [Composing extensions](composition.md#configure-plugins-with-symfonyextensionplugins).
 
 | Variable | Effect | Default |
 | --- | --- | --- |
@@ -19,8 +19,8 @@ Pass these variables in `[extension-hosts.symfony] environment` in `mago.toml` o
 
 1. The explicit `containerXml` argument passed to `SymfonyExtension::plugins()`.
 2. The explicit `containerMap` argument passed to `SymfonyExtension::plugins()`.
-3. The `MAGO_SYMFONY_CONTAINER_XML` environment variable.
-4. The `MAGO_SYMFONY_CONTAINER_MAP` environment variable.
+3. The `MAGO_SYMFONY_CONTAINER_XML` environment variable, unless `environment: false` is passed.
+4. The `MAGO_SYMFONY_CONTAINER_MAP` environment variable, unless `environment: false` is passed.
 5. `.mago/symfony-container.json`, when auto-discovery is enabled and the file is readable.
 6. The first readable match in `var/cache/dev/*Container.xml` and then `var/cache/test/*Container.xml`, sorted by path, when auto-discovery is enabled.
 

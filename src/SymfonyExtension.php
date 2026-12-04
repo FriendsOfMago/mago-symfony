@@ -57,6 +57,8 @@ final class SymfonyExtension
      * @param bool $security Narrows Security `getUser()` to the configured user class.
      * @param bool $initializers Registers Symfony class initializers and `#[Required]` property handling.
      * @param bool $entryPoints Registers Symfony entry points for unused-definition checks.
+     * @param bool $environment Reads the `MAGO_SYMFONY_*` environment variables. When false, none of them is read.
+     * @param ?bool $strictContainerServices Turns `symfony/unknown-service-id` on or off. Null leaves it to `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES`, or off when `$environment` is false.
      *
      * @return list<Plugin>
      */
@@ -75,6 +77,8 @@ final class SymfonyExtension
         bool $security = true,
         bool $initializers = true,
         bool $entryPoints = true,
+        bool $environment = true,
+        ?bool $strictContainerServices = null,
     ): array {
         $plugins = [
             new SymfonyPlugin(
@@ -91,6 +95,8 @@ final class SymfonyExtension
                 security: $security,
                 initializers: $initializers,
                 entryPoints: $entryPoints,
+                environment: $environment,
+                strictContainerServices: $strictContainerServices,
             ),
         ];
 
