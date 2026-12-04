@@ -40,6 +40,8 @@
 - `Symfony\Component\Serializer\Serializer::deserialize()`
 - `Symfony\Component\Serializer\Serializer::denormalize()`
 
+Mago matches these targets on every class that implements or extends them. The provider only answers when the called method is declared in the `Symfony\Component\Serializer` namespace, so calls on the two interfaces, `Serializer`, `ArrayDenormalizer`, or `ObjectNormalizer` keep their narrowed types. A project class that declares its own `denormalize()` or `deserialize()` keeps its declared return type, because it can return something other than an instance of `$type`, such as an `int` timestamp for a date class.
+
 It resolves the second argument `$type` when the referenced class-like exists in Mago's codebase:
 
 | `$type` argument | Narrowed return type |

@@ -484,13 +484,15 @@
       ],
       "fixture": "<?php function deser(\\Symfony\\Component\\Serializer\\SerializerInterface $s): \\SymfonyFixtureXml\\DomainEvent { return $s->deserialize('{}', \\SymfonyFixtureXml\\DomainEvent::class, 'json'); }",
       "semantics": "SerializerInterface::deserialize() and DenormalizerInterface::denormalize() hydrate an instance of $type (or an N-dimensional array-key-indexed array of $type for trailing [] suffixes such as Foo::class . '[]', preserving both integer and string keys).",
-      "analyzer_expectation": "Resolve literal class names and trailing [] array dimensions to Type::namedObject() or nested Type::array(array-key, ...) when the target class exists in the codebase.",
-      "negative_control": "Calling a nonexistent method on a deserialized object or array element reports non-existent-method on DomainEvent; disabling extensions reverts array notation to mixed-assignment and mixed-property-access; real Symfony Serializer runtime tests verify DomainEvent, DomainEvent[], associative keys, and DomainEvent[][].",
+      "analyzer_expectation": "Resolve literal class names and trailing [] array dimensions to Type::namedObject() or nested Type::array(array-key, ...) when the target class exists in the codebase and the called method is declared in the Symfony\\Component\\Serializer namespace.",
+      "negative_control": "Calling a nonexistent method on a deserialized object or array element reports non-existent-method on DomainEvent; disabling extensions reverts array notation to mixed-assignment and mixed-property-access; a project denormalizer that declares its own denormalize() keeps its declared int or mixed return; real Symfony Serializer runtime tests verify DomainEvent, DomainEvent[], associative keys, and DomainEvent[][].",
       "priority": "P0",
       "versions": "Verified on Mago 1.60.2 / PHP 8.3 against real symfony/serializer on Symfony 6.4 and 7.4.",
       "coverage": [
         "tests/fixtures-xml/SymfonyComponents.php",
         "tests/fixtures-xml/Wave4ContractsNegative.php",
+        "tests/fixtures-xml/SerializerUserDenormalizer.php",
+        "tests/fixtures-xml/SerializerUserDenormalizerNegative.php",
         "tests/run.php",
         "tests/runtime.php"
       ],
