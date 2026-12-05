@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- Self-analysis runs on Mago `1.63.2` and its baseline follows the renamed docblock diagnostics: `impossible-type-comparison`, `redundant-comparison`, `redundant-logical-operation` and `redundant-null-coalesce` became `docblock-type-contradiction` and `redundant-condition-given-docblock-type`.
+- Self-analysis runs on Mago `1.64.0`. The baseline replaces `impossible-type-comparison`, `redundant-comparison`, `redundant-logical-operation`, and `redundant-null-coalesce` with `redundant-condition-given-docblock-type`, and drops `docblock-type-contradiction` after Mago `1.64.0` resolved all three findings.
 
 ## [0.1.0] - 2026-12-03
 

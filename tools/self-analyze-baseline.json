@@ -1,7 +1,6 @@
 {
     "max_errors": 0,
     "by_code": {
-        "docblock-type-contradiction": 3,
         "invalid-type-cast": 2,
         "possibly-null-array-index": 1,
         "possibly-null-operand": 19,
