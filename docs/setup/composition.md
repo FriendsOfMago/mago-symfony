@@ -72,8 +72,19 @@ SymfonyExtension::plugins(
     ?string $containerXml = null,
     ?string $containerMap = null,
     ?string $userClass = null,
+    bool $container = true,
+    bool $http = true,
+    bool $form = true,
+    bool $serializer = true,
+    bool $messenger = true,
+    bool $console = true,
+    bool $security = true,
+    bool $initializers = true,
+    bool $entryPoints = true,
 ): array
 ```
+
+Pass the parameters by name.
 
 | Parameter | Purpose |
 | --- | --- |
@@ -119,6 +130,34 @@ $extension = new Extension(
 );
 
 (new Worker($extension))->run();
+```
+
+### Feature switches
+
+The `bool` parameters after `$userClass` turn groups of providers and hooks in the `symfony` plugin on or off. They all default to `true`. `plugins()` always returns the `symfony` plugin, even with every feature off, so `[analyzer]` settings that name `symfony` keep working.
+
+| Parameter | Providers and hooks |
+| --- | --- |
+| `$container` | `ContainerInterface::get()` and `getParameter()` types, [`symfony/private-service-access`](../analyzer/diagnostics.md#symfonyprivate-service-access), and [`symfony/unknown-service-id`](../analyzer/diagnostics.md#symfonyunknown-service-id). When `false`, no container map is loaded, and `$containerAutoDiscovery`, `$containerXml`, `$containerMap`, `MAGO_SYMFONY_CONTAINER_XML` and `MAGO_SYMFONY_CONTAINER_MAP` are ignored. |
+| `$http` | HttpFoundation `HeaderBag`, `ParameterBag`, `InputBag`, `Request` and `ResponseHeaderBag` types, and HttpKernel controller event `getAttributes()`. |
+| `$form` | `FormInterface::getErrors()`. |
+| `$serializer` | `SerializerInterface::deserialize()` and `DenormalizerInterface::denormalize()`. |
+| `$messenger` | Messenger `getWrappedExceptions()`. |
+| `$console` | Console helper types and the `symfony/unknown-console-argument`, `symfony/unknown-console-option` and `symfony/invalid-console-input-definition` checks. |
+| `$security` | Security `getUser()` narrowing to `$userClass` or `MAGO_SYMFONY_USER_CLASS`. |
+| `$initializers` | Class initializers (`AbstractController::setContainer()`, `Command::initialize()`, `#[Required]` methods and others) and `#[Required]` property handling for `check-property-initialization`. |
+| `$entryPoints` | Entry points for `find-unused-definitions` (`#[Route]`, `#[AsEventListener]`, Console and Form lifecycle methods and others). |
+
+A host extension that types the container itself can turn off the container and Console features and keep the rest:
+
+```php
+use MagoSymfony\SymfonyExtension;
+
+$plugins = SymfonyExtension::plugins(
+    treeBuilder: false,
+    container: false,
+    console: false,
+);
 ```
 
 ## Avoid duplicate registrations

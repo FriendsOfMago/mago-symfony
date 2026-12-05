@@ -15,7 +15,7 @@ Pass these variables in `[extension-hosts.symfony] environment` in `mago.toml` o
 
 ## Container metadata resolution order
 
-`ServiceClassMap::fromOptions()` resolves container metadata in this order and stops at the first matching source:
+`ServiceClassMap::fromOptions()` resolves container metadata in this order and stops at the first matching source. With `container: false` passed to `SymfonyExtension::plugins()`, none of these sources is read.
 
 1. The explicit `containerXml` argument passed to `SymfonyExtension::plugins()`.
 2. The explicit `containerMap` argument passed to `SymfonyExtension::plugins()`.
@@ -56,6 +56,8 @@ Mapped class or interface names must exist in Mago's analyzed codebase or `[sour
 | `symfony-tree-builder-root` | `MagoSymfony\Analyzer\TreeBuilderRootTypePlugin` | `TreeBuilder::getRootNode()`, fluent node builder chains, return issue filtering, and invalid root node method checks. |
 
 The `TreeBuilder` plugin runs separately so provider memoization stays enabled on `symfony`.
+
+`SymfonyExtension::plugins()` takes [feature switches](composition.md#feature-switches) that turn groups of providers and hooks in `symfony` on or off, for extensions that embed `mago-symfony`.
 
 ## Suppressing diagnostics
 
