@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Feature switches on `SymfonyExtension::plugins()`: `container`, `http`, `form`, `serializer`, `messenger`, `console`, `security`, `initializers` and `entryPoints`. Each one defaults to `true` and turns one group of providers and hooks in the `symfony` plugin on or off, so a host extension can take part of the Symfony support. With `container: false`, no container map is loaded and a bad container path doesn't fail registration.
+- `environment` and `strictContainerServices` options on `SymfonyExtension::plugins()`. With `environment: false`, none of the `MAGO_SYMFONY_*` environment variables is read, so an exported variable or a bad path in one doesn't change or fail the analysis of a host extension. `strictContainerServices` turns `symfony/unknown-service-id` on or off without `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES`.
 
 ### Changed
 

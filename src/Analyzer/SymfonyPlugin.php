@@ -50,6 +50,8 @@ final class SymfonyPlugin implements Plugin
         private readonly bool $security = true,
         private readonly bool $initializers = true,
         private readonly bool $entryPoints = true,
+        private readonly bool $environment = true,
+        private readonly ?bool $strictContainerServices = null,
     ) {}
 
     public function getDefinition(): PluginDefinition
@@ -71,6 +73,7 @@ final class SymfonyPlugin implements Plugin
                 autoDiscovery: $this->containerAutoDiscovery ?? true,
                 containerXml: $this->containerXml,
                 containerMap: $this->containerMap,
+                environment: $this->environment,
             )
             : null;
         $registry->enableProviderMemoization();
@@ -113,10 +116,7 @@ final class SymfonyPlugin implements Plugin
         }
         if ($container !== null && $container->isXmlLoaded()) {
             $registry->registerMethodCallAnalysisHook(
-                new ContainerGetAccessHook(
-                    $container,
-                    ServiceClassMap::strictUnknownServicesFromEnvironment(),
-                ),
+                new ContainerGetAccessHook($container, $this->strictUnknownServices()),
             );
         }
         if ($this->console) {
@@ -124,10 +124,16 @@ final class SymfonyPlugin implements Plugin
         }
     }
 
+    private function strictUnknownServices(): bool
+    {
+        return $this->strictContainerServices
+            ?? ($this->environment && ServiceClassMap::strictUnknownServicesFromEnvironment());
+    }
+
     private function resolveUserClass(): ?string
     {
         if ($this->userClass === null) {
-            return SecurityUserReturnTypeProvider::configuredUserClass();
+            return $this->environment ? SecurityUserReturnTypeProvider::configuredUserClass() : null;
         }
 
         $normalized = ltrim(trim($this->userClass), '\\');
