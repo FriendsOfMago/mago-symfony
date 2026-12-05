@@ -14,6 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `SerializerReturnTypeProvider` only narrows `denormalize()` and `deserialize()` when the called method is declared in the `Symfony\Component\Serializer` namespace. A project denormalizer that declares its own `denormalize()`, such as one that returns an `int` timestamp for a date class, keeps its declared return type instead of being typed as an instance of `$type`.
 - `TreeBuilderRootNodeIndex` is built by every worker on its first lookup of an analysis, instead of by a before-analysis hook. Mago runs before-analysis hooks in one worker only, so with `workers` unset or above `1` the other workers typed `getRootNode()` as `ArrayNodeDefinition` and results depended on which worker analyzed which file.
+- `ContainerGetReturnTypeProvider` reads a named invalid-behavior flag by the parameter name of the called `get()` method, so `invalid_behavior:` on Drupal's container makes the return type nullable.
+- `ContainerGetAccessHook` reads a named invalid-behavior flag the same way, so `symfony/private-service-access` and `symfony/unknown-service-id` skip non-throwing `invalid_behavior:` calls on Drupal-style containers.
+- `ContainerGetReturnTypeProvider` keeps Mago's own return type when a spread argument fills the id or flag position (`get(...$args)`, `get($id, ...$rest)`).
 
 ## [0.1.0] - 2026-12-03
 

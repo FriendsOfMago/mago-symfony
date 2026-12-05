@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MagoSymfony\Analyzer\Providers;
 
+use Mago\Sdk\Analyzer\Argument;
 use Mago\Sdk\Analyzer\Metadata\ClassLikeKind;
 use Mago\Sdk\Analyzer\MethodReturnTypeProvider;
 use Mago\Sdk\Analyzer\MethodTarget;
@@ -92,9 +93,23 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
             return null;
         }
 
-        $invalidBehavior = $context->invocation->getArgument(1, 'invalidBehavior');
+        // A call with fewer than two arguments doesn't pass a flag.
+        $invalidBehavior = $context->invocation->arguments[1] ?? null;
         if ($invalidBehavior === null) {
             return $serviceType;
+        }
+
+        // The flag's value isn't known when a spread argument fills its position.
+        // A spread in the id position already fails the literal id check above.
+        if ($invalidBehavior->unpacked) {
+            return null;
+        }
+
+        if ($invalidBehavior->name !== null) {
+            $invalidBehavior = $this->findNamedBehaviorArgument($context);
+            if ($invalidBehavior === null) {
+                return $serviceType;
+            }
         }
 
         $flagType = $invalidBehavior->type;
@@ -123,6 +138,22 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
 
         // Container returns null for flag 0, despite ContainerInterface's conditional PHPDoc.
         return $this->makeNullable($id, $serviceType);
+    }
+
+    /**
+     * Returns the named argument that passes the flag, matched by the called get() method's parameter name.
+     */
+    private function findNamedBehaviorArgument(ReturnTypeProviderContext $context): ?Argument
+    {
+        $invocation = $context->invocation;
+        $parameter = InvalidBehaviorParameter::nameFor($context->codebase, $invocation->declaringClass);
+        foreach ($invocation->arguments as $argument) {
+            if ($argument->name === $parameter) {
+                return $argument;
+            }
+        }
+
+        return null;
     }
 
     private function resolveServiceType(string $id, ReturnTypeProviderContext $context): ?Type
