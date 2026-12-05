@@ -20,10 +20,17 @@ use Mago\Sdk\Analyzer\Type\ScalarTypeKind;
  * DenormalizerInterface::denormalize() (including 'Foo[]' and 'Foo[][]' array notation)
  * to concrete object or array types.
  *
+ * Mago matches the targets on every class that implements or extends them. The provider only
+ * answers for methods declared in the Symfony\Component\Serializer namespace. A project class
+ * that declares its own denormalize() or deserialize() keeps its declared return type, because
+ * it can return something other than an instance of $type (a date denormalizer can return an int).
+ *
  * @internal
  */
 final class SerializerReturnTypeProvider implements MethodReturnTypeProvider
 {
+    private const SERIALIZER_NAMESPACE = 'symfony\\component\\serializer\\';
+
     public function getTargets(): array
     {
         return [
@@ -36,6 +43,11 @@ final class SerializerReturnTypeProvider implements MethodReturnTypeProvider
 
     public function getReturnType(ReturnTypeProviderContext $context): ?Type
     {
+        $declaring = strtolower($context->invocation->declaringClass ?? '');
+        if (!str_starts_with($declaring, self::SERIALIZER_NAMESPACE)) {
+            return null;
+        }
+
         $typeArg = $context->invocation->getArgument(1, 'type')?->type;
         if (!$typeArg instanceof Type) {
             return null;

@@ -668,6 +668,10 @@ $xmlExpected = [
             'non-existent-method' => 2,
             'possibly-null-operand' => 3,
         ],
+        'tests/fixtures-xml/SerializerUserDenormalizer.php' => [],
+        'tests/fixtures-xml/SerializerUserDenormalizerNegative.php' => [
+            'mixed-method-access' => 1,
+        ],
         'tests/fixtures-xml/Wave6ContractsNegative.php' => $isSymfony7
             ? [
                 'invalid-argument' => 1,
@@ -794,6 +798,15 @@ $xmlExpected = [
             'non-existent-method' => ($serializerHasTemplates ? 1 : 0) + ($denormalizerHasTemplates ? 1 : 0),
             'possibly-null-operand' => 3,
         ],
+        'tests/fixtures-xml/SerializerUserDenormalizer.php' => [
+            'invalid-iterator' => 1,
+            'less-specific-nested-argument-type' => 1,
+            'mixed-assignment' => 2,
+            'mixed-property-access' => 1,
+        ],
+        'tests/fixtures-xml/SerializerUserDenormalizerNegative.php' => [
+            'mixed-method-access' => 1,
+        ],
         'tests/fixtures-xml/Wave6ContractsNegative.php' => $isSymfony7
             ? [
                 'invalid-argument' => 1,
@@ -818,6 +831,7 @@ foreach ([false => 'xml with extension', true => 'xml --no-extensions'] as $disa
     $failures += assertHistograms($label, $disabled ? $xmlWithout : $xmlWith, $xmlExpected[$disabled]);
 }
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'user_name', 1);
+$failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/SerializerUserDenormalizerNegative.php', 'mixed-method-access', 'getTimestamp', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', 'dryrun', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'missing_target', 1);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-option', 'missing_force', 1);

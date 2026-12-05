@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Self-analysis runs on Mago `1.64.0`. The baseline replaces `impossible-type-comparison`, `redundant-comparison`, `redundant-logical-operation`, and `redundant-null-coalesce` with `redundant-condition-given-docblock-type`, and drops `docblock-type-contradiction` after Mago `1.64.0` resolved all three findings.
 
+### Fixed
+
+- `SerializerReturnTypeProvider` only narrows `denormalize()` and `deserialize()` when the called method is declared in the `Symfony\Component\Serializer` namespace. A project denormalizer that declares its own `denormalize()`, such as one that returns an `int` timestamp for a date class, keeps its declared return type instead of being typed as an instance of `$type`.
+
 ## [0.1.0] - 2026-12-03
 
 First release under the `FriendsOfMago` organization (`friendsofmago/mago-symfony`), succeeding `alfredbez/mago-symfony`.
