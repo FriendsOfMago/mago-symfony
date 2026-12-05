@@ -1,0 +1,17 @@
+# The TreeBuilder global fixtures with several workers. Every worker must type
+# `getRootNode()` calls the same way one worker does.
+version = "1"
+php-version = "8.3"
+
+[source]
+paths = ["tests/fixtures-treebuilder-global"]
+includes = ["tests/stubs-treebuilder-untemplated"]
+
+[analyzer]
+find-unused-definitions = false
+find-unused-expressions = false
+check-property-initialization = false
+
+[extension-hosts.symfony]
+command = ["php", "worker.php"]
+workers = 4

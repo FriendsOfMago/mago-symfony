@@ -6,7 +6,7 @@
 
 `Symfony\Component\Config\Definition\Builder\TreeBuilder::getRootNode()` declares `NodeDefinition|ArrayNodeDefinition`. Without this plugin, Mago cannot call `children()` on the union.
 
-During `BeforeAnalysisHook`, `TreeBuilderRootNodeIndex` scans source files with PHP's tokenizer to record the constructed root type of each `TreeBuilder::getRootNode()` span. `RootNodeReturnTypeProvider` then returns the matching concrete `*NodeDefinition<TreeBuilder<...>>` class:
+`TreeBuilderRootNodeIndex` scans source files with PHP's tokenizer to record the constructed root type of each `TreeBuilder::getRootNode()` span. Each worker builds the index on its first `getRootNode()` lookup of an analysis, so every worker count gives the same results. `RootNodeReturnTypeProvider` then returns the matching concrete `*NodeDefinition<TreeBuilder<...>>` class:
 
 | Root type argument | Node definition class |
 | --- | --- |

@@ -22,7 +22,7 @@ workers = 1
 - `-d xdebug.mode=off` disables Xdebug in the worker. PHP ignores the flag when Xdebug is not installed.
 - `-d pcov.enabled=0` disables PCOV in the worker. PHP ignores the flag when PCOV is not installed.
 - `-d memory_limit=512M` raises the worker memory limit for large codebases and large compiled container XML dumps. Small and medium applications run within PHP's default `128M` limit.
-- `workers = 1` runs one PHP worker process for this extension host.
+- `workers = 1` runs one PHP worker process for this extension host. More workers, or leaving `workers` unset so Mago sizes the pool, give the same results. Each worker that types a `TreeBuilder::getRootNode()` call builds its own root type index once per analysis, so on large projects every extra worker adds that cost.
 
 To debug a provider with Xdebug, override `XDEBUG_MODE` in the shell because the environment variable takes precedence over `-d xdebug.mode=off`:
 

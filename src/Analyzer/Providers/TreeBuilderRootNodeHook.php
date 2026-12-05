@@ -152,7 +152,7 @@ final class TreeBuilderRootNodeHook implements MethodCallAnalysisHook
             return;
         }
 
-        if ($this->index !== null && $this->index->rootTypeForSpan($call->span) === $lowerType) {
+        if ($this->index !== null && $this->index->rootTypeForSpan($call->span, $context->codebase) === $lowerType) {
             return;
         }
 
