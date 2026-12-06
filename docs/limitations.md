@@ -4,9 +4,9 @@ This page explains why `friendsofmago/mago-symfony` does not narrow or check spe
 
 ## Mago SDK boundaries
 
-- **`ContainerInterface::has()` does not narrow a later `get()`.** Mago `1.60.2` through `1.64.0` narrows only parameter variables and `$this` in invocation assertions. Because the container lookup key is a string argument, `has('app.foo')` cannot refine a later `get('app.foo')`.
+- **`ContainerInterface::has()` does not narrow a later `get()`.** Mago `1.60.2` through `1.65.0` narrows only parameter variables and `$this` in invocation assertions. Because the container lookup key is a string argument, `has('app.foo')` cannot refine a later `get('app.foo')`.
 - **Per-command return types for `getArgument()` and `getOption()`.** Return-type providers cannot inspect the enclosing `Command` class. The extension validates argument and option names through `ConsoleCommandArgumentsHook` instead of narrowing return types per command.
-- **Class-level `#[AsEventListener]` and `#[AsMessageHandler]` attributes.** Mago `1.60.2` through `1.64.0` matches method attributes in `registerAttributedEntryPoint()`. Class-level attributes that route to `__invoke()` stay deferred until the Mago SDK supports class-level attributed entry points.
+- **Class-level `#[AsEventListener]` and `#[AsMessageHandler]` attributes.** Mago `1.60.2` through `1.65.0` matches method attributes in `registerAttributedEntryPoint()`. Class-level attributes that route to `__invoke()` stay deferred until the Mago SDK supports class-level attributed entry points.
 
 ## Runtime semantics where narrowing would be unsound
 

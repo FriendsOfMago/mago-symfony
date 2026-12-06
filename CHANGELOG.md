@@ -13,14 +13,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- Self-analysis runs on Mago `1.64.0`. The baseline replaces `impossible-type-comparison`, `redundant-comparison`, `redundant-logical-operation`, and `redundant-null-coalesce` with `redundant-condition-given-docblock-type`, and drops `docblock-type-contradiction` after Mago `1.64.0` resolved all three findings.
+- Self-analysis runs on Mago `1.65.0`. Relative to `0.1.0`, the baseline replaces `redundant-comparison`, `redundant-logical-operation`, and `redundant-null-coalesce` with `redundant-condition-given-docblock-type`, and removes `impossible-type-comparison` after Mago `1.64.0` resolved those three findings.
 
 ### Fixed
 
 - `SerializerReturnTypeProvider` only narrows `denormalize()` and `deserialize()` when the called method is declared in the `Symfony\Component\Serializer` namespace. A project denormalizer that declares its own `denormalize()`, such as one that returns an `int` timestamp for a date class, keeps its declared return type instead of being typed as an instance of `$type`.
 - `TreeBuilderRootNodeIndex` is built by every worker on its first lookup of an analysis, instead of by a before-analysis hook. Mago runs before-analysis hooks in one worker only, so with `workers` unset or above `1` the other workers typed `getRootNode()` as `ArrayNodeDefinition` and results depended on which worker analyzed which file.
 - `ContainerGetReturnTypeProvider` reads a named invalid-behavior flag by the parameter name of the called `get()` method, so `invalid_behavior:` on Drupal's container makes the return type nullable.
-- `ContainerGetAccessHook` reads a named invalid-behavior flag the same way, so `symfony/private-service-access` and `symfony/unknown-service-id` skip non-throwing `invalid_behavior:` calls on Drupal-style containers.
+- `ContainerGetAccessHook` reads a named invalid-behavior flag the same way on single receivers and unions whose members agree on parameter #2's name (falling back to `invalidBehavior` when union members disagree), so `symfony/private-service-access` and `symfony/unknown-service-id` skip non-throwing `invalid_behavior:` calls on Drupal-style containers.
 - `ContainerGetReturnTypeProvider` keeps Mago's own return type when a spread argument fills the id or flag position (`get(...$args)`, `get($id, ...$rest)`).
 
 ## [0.1.0] - 2026-12-03

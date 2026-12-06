@@ -36,7 +36,7 @@ $container->get('app.private_service');
 
 ## `symfony/unknown-service-id`
 
-Level `error`, plugin `symfony`, opt-in. Requires a loaded compiled container XML dump and `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES` set to `1`, `true`, `yes`, or `on`.
+Level `error`, plugin `symfony`, opt-in. Requires a loaded compiled container XML dump and either `MAGO_SYMFONY_STRICT_CONTAINER_SERVICES` set to `1`, `true`, `yes`, or `on` (ignoring case) or `SymfonyExtension::plugins(strictContainerServices: true)`.
 
 Reports a throwing `ContainerInterface::get()` or `Container::get()` call whose literal service ID is absent from the compiled container XML.
 

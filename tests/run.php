@@ -666,10 +666,12 @@ $xmlExpected = [
             'possibly-invalid-argument' => 1,
             'possibly-null-argument' => 1,
         ],
-        // A non-throwing flag passed by Drupal's parameter name skips the private-service check.
+        // A non-throwing flag passed by Drupal's parameter name skips the private-service check
+        // on single receivers and all-snake-case unions, while mixed unions fall back to invalidBehavior.
         'tests/fixtures-xml/ContainerXmlParameterNames.php' => [
-            'incompatible-parameter-name' => 1,
-            'symfony/private-service-access' => 1,
+            'incompatible-parameter-name' => 2,
+            'invalid-named-argument' => 2,
+            'symfony/private-service-access' => 3,
         ],
         'tests/fixtures-xml/ConsoleCommandNegative.php' => [
             'symfony/unknown-console-argument' => 10,
@@ -764,7 +766,8 @@ $xmlExpected = [
             'possibly-null-argument' => 4,
         ],
         'tests/fixtures-xml/ContainerXmlParameterNames.php' => [
-            'incompatible-parameter-name' => 1,
+            'incompatible-parameter-name' => 2,
+            'invalid-named-argument' => 2,
         ],
         'tests/fixtures-xml/ConsoleCommandNegative.php' => [],
         'tests/fixtures-xml/Wave4ContractsNegative.php' => [
@@ -876,7 +879,12 @@ foreach ([false => 'xml with extension', true => 'xml --no-extensions'] as $disa
 $failures += assertSites('xml with extension', $xmlWith, [
     'tests/fixtures-xml/ContainerXmlParameterNames.php' => [
         '14:incompatible-parameter-name',
-        '23:symfony/private-service-access',
+        '19:incompatible-parameter-name',
+        '28:symfony/private-service-access',
+        '34:symfony/private-service-access',
+        '39:invalid-named-argument',
+        '39:symfony/private-service-access',
+        '40:invalid-named-argument',
     ],
 ]);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'user_name', 1);
