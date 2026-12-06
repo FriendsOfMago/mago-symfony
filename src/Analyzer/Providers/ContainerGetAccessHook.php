@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MagoSymfony\Analyzer\Providers;
 
 use Closure;
+use Mago\Sdk\Analyzer\Codebase;
 use Mago\Sdk\Analyzer\FileAnalysisRequirement;
 use Mago\Sdk\Analyzer\MethodCallAnalysisHook;
 use Mago\Sdk\Analyzer\MethodTarget;
@@ -75,11 +76,12 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
 
     public function analyze(NodeAnalysisContext $context): void
     {
-        if (!$this->services->isXmlLoaded() || !$context->receiverType instanceof Type) {
+        $receiverType = $context->receiverType;
+        if (!$this->services->isXmlLoaded() || !$receiverType instanceof Type) {
             return;
         }
 
-        if ($this->hasExemptReceiver($context, $context->receiverType)) {
+        if ($this->hasExemptReceiver($context, $receiverType)) {
             return;
         }
 
@@ -102,7 +104,7 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
             $context->source,
             $context->node,
             1,
-            static fn(): string => InvalidBehaviorParameter::nameFor($context->codebase, self::receiverClass($context)),
+            static fn(): string => self::invalidBehaviorParameterName($context->codebase, $receiverType),
         );
         if ($behaviorIndex !== null) {
             $behavior = $context->argumentTypes[$behaviorIndex]?->getLiteralInt();
@@ -228,16 +230,24 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
     }
 
     /**
-     * Returns the class name of a receiver with exactly one named object type.
+     * Returns the invalid-behavior parameter name shared by every receiver type, or Symfony's default.
      */
-    private static function receiverClass(NodeAnalysisContext $context): ?string
+    private static function invalidBehaviorParameterName(Codebase $codebase, Type $receiverType): string
     {
-        $atomics = $context->receiverType->atomicTypes ?? [];
-        if (count($atomics) !== 1 || !$atomics[0] instanceof NamedObjectType) {
-            return null;
+        $first = $receiverType->atomicTypes[0];
+        if (!$first instanceof NamedObjectType) {
+            return InvalidBehaviorParameter::nameFor($codebase, null);
         }
 
-        return $atomics[0]->name;
+        $agreed = InvalidBehaviorParameter::nameFor($codebase, $first->name);
+        for ($i = 1, $count = count($receiverType->atomicTypes); $i < $count; $i++) {
+            $atomic = $receiverType->atomicTypes[$i];
+            if (!$atomic instanceof NamedObjectType || InvalidBehaviorParameter::nameFor($codebase, $atomic->name) !== $agreed) {
+                return InvalidBehaviorParameter::nameFor($codebase, null);
+            }
+        }
+
+        return $agreed;
     }
 
     /**
