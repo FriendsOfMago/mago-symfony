@@ -1,7 +1,7 @@
 {
     "max_errors": 0,
     "by_code": {
-        "invalid-type-cast": 2,
+        "invalid-type-cast": 1,
         "possibly-null-array-index": 1,
         "possibly-null-operand": 19,
         "redundant-cast": 5,

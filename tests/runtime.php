@@ -275,9 +275,12 @@ require_once __DIR__ . '/fixtures-xml/Wave6Contracts.php';
 $langReq = new \Symfony\Component\HttpFoundation\Request();
 check($langReq->getPreferredLanguage(['en', 'de']) === 'en', 'Request::getPreferredLanguage returns first locale string for non-empty list');
 check($langReq->getPreferredLanguage([0 => 'en', 'fallback' => 'de']) === 'en', 'Request::getPreferredLanguage returns key 0 locale for mixed keyed array');
-check(@$langReq->getPreferredLanguage([1 => 'en', 'fallback' => 'de']) === null, 'Request::getPreferredLanguage returns null when key 0 is missing');
+// HttpFoundation 7.4.26 started reindexing locales before selecting the fallback.
+$httpFoundation = \Composer\InstalledVersions::getVersion('symfony/http-foundation');
+$unkeyedFallback = version_compare($httpFoundation, '7.4.26', '>=') ? 'en' : null;
+check(@$langReq->getPreferredLanguage([1 => 'en', 'fallback' => 'de']) === $unkeyedFallback, 'Request::getPreferredLanguage fallback when key 0 is missing');
 check($langReq->getPreferredLanguage([]) === null, 'Request::getPreferredLanguage returns null for empty list without Accept-Language');
-check(@$langReq->getPreferredLanguage(['a' => 'en', 'b' => 'de']) === null, 'Request::getPreferredLanguage returns null for associative non-0-indexed array');
+check(@$langReq->getPreferredLanguage(['a' => 'en', 'b' => 'de']) === $unkeyedFallback, 'Request::getPreferredLanguage fallback for associative locales');
 
 $enumBag = new \Symfony\Component\HttpFoundation\ParameterBag();
 check($enumBag->getEnum('status', \SymfonyFixtureXml\Wave6Status::class, \SymfonyFixtureXml\Wave6Status::Draft) === \SymfonyFixtureXml\Wave6Status::Draft, 'ParameterBag::getEnum returns non-null default when missing');
