@@ -18,6 +18,7 @@ use Mago\Sdk\Analyzer\Type\NamedObjectType;
 use Mago\Sdk\Analyzer\Type\ScalarType;
 use Mago\Sdk\Analyzer\Type\SimpleAtomicType;
 use Mago\Sdk\Analyzer\Type\SimpleAtomicTypeKind;
+use WeakMap;
 
 /**
  * ContainerInterface::get() returns ?object, so every call loses its type.
@@ -61,6 +62,9 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
     /** @var array<string, Type> */
     private array $nullableServiceTypes = [];
 
+    /** @var WeakMap<object, array<string, Type>> Mapped services verified in each analysis. */
+    private WeakMap $mappedTypes;
+
     private ?Type $nullType = null;
     private ?Type $containerBuilderType = null;
     private ?Type $throwingDefaultType = null;
@@ -69,6 +73,7 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
 
     public function __construct(private readonly ServiceClassMap $services)
     {
+        $this->mappedTypes = new WeakMap();
         $this->hasFactories = $services->hasFactories();
     }
 
@@ -83,7 +88,10 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
 
     public function getReturnType(ReturnTypeProviderContext $context): ?Type
     {
-        $id = $context->invocation->getArgument(0, 'id')?->type?->getLiteralString();
+        $invocation = $context->invocation;
+        $first = $invocation->arguments[0] ?? null;
+        $idArgument = $first?->name === null ? $first : $invocation->getArgument(0, 'id');
+        $id = $idArgument?->type?->getLiteralString();
         if ($id === null) {
             return null;
         }
@@ -94,7 +102,7 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         }
 
         // A call with fewer than two arguments doesn't pass a flag.
-        $invalidBehavior = $context->invocation->arguments[1] ?? null;
+        $invalidBehavior = $invocation->arguments[1] ?? null;
         if ($invalidBehavior === null) {
             return $serviceType;
         }
@@ -170,9 +178,21 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
 
         $mappedClass = $this->services->classFor($id);
         if ($mappedClass !== null) {
-            return $context->codebase->classOrInterfaceExists($mappedClass)
-                ? $this->serviceType($mappedClass)
-                : null;
+            $cache = CodebaseMetadata::cache($context->codebase);
+            $verified = $cache !== null ? ($this->mappedTypes[$cache][$mappedClass] ?? null) : null;
+            if ($verified !== null) {
+                return $verified;
+            }
+            if (!$context->codebase->classOrInterfaceExists($mappedClass)) {
+                return null;
+            }
+
+            $type = $this->serviceType($mappedClass);
+            if ($cache !== null) {
+                $this->mappedTypes[$cache] ??= [];
+                $this->mappedTypes[$cache][$mappedClass] = $type;
+            }
+            return $type;
         }
 
         if ($id === '' || str_contains($id, '.')) {

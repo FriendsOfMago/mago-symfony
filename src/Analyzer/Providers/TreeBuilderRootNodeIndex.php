@@ -7,8 +7,6 @@ namespace MagoSymfony\Analyzer\Providers;
 use Mago\Sdk\Analyzer\Codebase;
 use Mago\Sdk\Analyzer\Metadata\MetadataFlags;
 use Mago\Sdk\Span;
-use ReflectionException;
-use ReflectionProperty;
 use Revolt\EventLoop;
 use Revolt\EventLoop\Suspension;
 
@@ -24,7 +22,6 @@ use function getcwd;
 use function is_array;
 use function is_file;
 use function is_int;
-use function is_object;
 use function is_string;
 use function ltrim;
 use function property_exists;
@@ -97,10 +94,6 @@ final class TreeBuilderRootNodeIndex
         'enum' => true,
     ];
 
-    private static ?ReflectionProperty $codebaseCache = null;
-
-    private static bool $generationUnavailable = false;
-
     /** @var array<string, string> spanKey => normalized root type or self::AMBIGUOUS */
     private array $rootTypeBySpan = [];
 
@@ -147,7 +140,10 @@ final class TreeBuilderRootNodeIndex
      */
     private function ensureBuilt(Codebase $codebase): void
     {
-        $generation = self::generationOf($codebase);
+        $cache = CodebaseMetadata::cache($codebase);
+        $generation = $cache !== null && property_exists($cache, 'generation') && is_int($cache->generation)
+            ? $cache->generation
+            : null;
         while (!$this->built || ($generation !== null && $generation !== $this->generation)) {
             if ($this->building) {
                 /** @var Suspension<null> $suspension */
@@ -172,33 +168,6 @@ final class TreeBuilderRootNodeIndex
                 }
             }
         }
-    }
-
-    /**
-     * Returns the analysis generation of the codebase, or null when it can't be read.
-     *
-     * Mago moves the generation with every analysis, including each run of a watch or
-     * editor session. The SDK keeps it on the metadata cache behind `Codebase` and
-     * doesn't expose it, so it is read by reflection.
-     */
-    private static function generationOf(Codebase $codebase): ?int
-    {
-        if (self::$generationUnavailable) {
-            return null;
-        }
-
-        try {
-            self::$codebaseCache ??= new ReflectionProperty(Codebase::class, 'cache');
-            $cache = self::$codebaseCache->getValue($codebase);
-            if (is_object($cache) && property_exists($cache, 'generation') && is_int($cache->generation)) {
-                return $cache->generation;
-            }
-        } catch (ReflectionException) {
-        }
-
-        self::$generationUnavailable = true;
-
-        return null;
     }
 
     private function build(Codebase $codebase): void

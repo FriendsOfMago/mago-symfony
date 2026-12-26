@@ -5,6 +5,11 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/fixtures/Support.php';
 
+use Mago\Sdk\Analyzer as Sdk;
+use Mago\Sdk\Internal as Internal;
+use Mago\Sdk\PHPVersion;
+use Mago\Sdk\Span;
+use MagoSymfony\Analyzer\Providers\ContainerGetReturnTypeProvider;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -842,6 +847,36 @@ $explicitMap = \MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(
     containerMap: __DIR__ . '/container-map.json',
 );
 check($explicitMap->classFor('shop.greeter') === Greeter::class, 'ServiceClassMap::fromOptions loads explicit containerMap with autoDiscovery disabled');
+
+// A worker can see the same service map across analyses while its target class disappears.
+$mappedProvider = new ContainerGetReturnTypeProvider($explicitMap);
+$lookupGreeter = static function (Internal\Analyzer\MetadataCache $cache) use ($mappedProvider): ?Sdk\Type {
+    $host = new Internal\HostClient(new Internal\Protocol\FrameCodec(), new Internal\Io\ResourceWriter(fopen('php://memory', 'w+')));
+    $token = new Internal\SignalCancellationToken();
+    $span = new Span(0, 1);
+    $call = new Sdk\Invocation(
+        Sdk\InvocationKind::InstanceMethod,
+        'get',
+        ContainerInterface::class,
+        Sdk\Type::namedObject(ContainerInterface::class),
+        $span,
+        [new Sdk\Argument(null, false, false, $span, "'shop.greeter'", Sdk\Type::literalString('shop.greeter'))],
+    );
+
+    return $mappedProvider->getReturnType(new Sdk\ReturnTypeProviderContext(
+        PHPVersion::fromParts(8, 3),
+        new Sdk\Codebase($host, 1, $token, $cache),
+        $call,
+        new Sdk\TypeComparator($host, 1, $token, $cache),
+        $token,
+    ));
+};
+$before = new Internal\Analyzer\MetadataCache(1);
+$after = new Internal\Analyzer\MetadataCache(2);
+$before->existence[Internal\Analyzer\Protocol::EXISTS_CLASS_OR_INTERFACE][strtolower(Greeter::class)] = true;
+$after->existence[Internal\Analyzer\Protocol::EXISTS_CLASS_OR_INTERFACE][strtolower(Greeter::class)] = false;
+check($lookupGreeter($before)?->encode() === Sdk\Type::namedObject(Greeter::class)->encode(), 'Mapped service resolves in its original analysis');
+check($lookupGreeter($after) === null, 'A removed mapped class is not reused in a later analysis');
 
 $autoTmpDir = sys_get_temp_dir() . '/mago-symfony-autodiscovery-' . getmypid();
 $prevCwd = getcwd();
