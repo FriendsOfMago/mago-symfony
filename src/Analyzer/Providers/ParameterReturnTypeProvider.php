@@ -30,12 +30,9 @@ use Mago\Sdk\Analyzer\Type\ScalarTypeKind;
  */
 final class ParameterReturnTypeProvider implements MethodReturnTypeProvider
 {
-    /** @var array<string, Type|null> */
-    private array $resolvedTypes = [];
-
     private ?Type $arrayKeyType = null;
 
-    public function __construct(private readonly ServiceClassMap $container) {}
+    public function __construct(private readonly ContainerAnalysisCache $container) {}
 
     public function getTargets(): array
     {
@@ -54,16 +51,17 @@ final class ParameterReturnTypeProvider implements MethodReturnTypeProvider
             return null;
         }
 
-        if (array_key_exists($name, $this->resolvedTypes)) {
-            return $this->resolvedTypes[$name];
+        $analysis = $this->container->forCodebase($context->codebase);
+        if (array_key_exists($name, $analysis->parameterTypes)) {
+            return $analysis->parameterTypes[$name];
         }
 
-        $descriptor = $this->container->parameterFor($name);
+        $descriptor = $analysis->services->parameterFor($name);
         if ($descriptor === null) {
             return null;
         }
 
-        return $this->resolvedTypes[$name] = $this->descriptorToType($descriptor, $context);
+        return $analysis->parameterTypes[$name] = $this->descriptorToType($descriptor, $context);
     }
 
     /** @param ParameterDescriptor $descriptor */

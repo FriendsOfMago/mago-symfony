@@ -40,6 +40,7 @@ $magoAtLeast161 = version_compare($magoVersion, '1.61.0', '>=');
 // Mago 1.62.0 supports declarative registerAttributedClassInitializer, which matches #[Required]
 // methods on the declaring class without filtering by public visibility (unused-method still reports them).
 $magoAtLeast162 = version_compare($magoVersion, '1.62.0', '>=');
+$magoAtLeast170 = version_compare($magoVersion, '1.70.0', '>=');
 
 $validated = run([...$magoCommand, 'extension', 'validate']);
 fwrite(STDOUT, "extension validate (exit {$validated['exit']}):\n");
@@ -317,6 +318,71 @@ $expected = [
     ],
 ];
 
+// Mago 1.70 infers more of the fluent Config API without the extension.
+if ($magoAtLeast170 && $isSymfony7) {
+    $expected[false]['tests/fixtures/TreeBuilderReturnPathsNegative.php'] = [
+        'invalid-return-statement' => 14,
+        'possibly-invalid-argument' => 1,
+    ];
+    $expected[true]['tests/fixtures/Configuration.php'] = [];
+    $expected[true]['tests/fixtures/ConfigurationNegative.php'] = [
+        'method-access-on-null' => 1,
+        'non-existent-method' => 5,
+    ];
+    $expected[true]['tests/fixtures/TreeBuilderReturnPaths.php'] = [];
+    $expected[true]['tests/fixtures/TreeBuilderReturnPathsNegative.php'] =
+        $expected[false]['tests/fixtures/TreeBuilderReturnPathsNegative.php'];
+    $expected[true]['tests/fixtures/TreeBuilderRootNodeReturn.php'] = ['invalid-return-statement' => 3];
+    $expected[true]['tests/fixtures/TreeBuilderScopes.php'] = [];
+    $expected[true]['tests/fixtures/TreeBuilderScopesNegative.php'] = ['non-existent-method' => 2];
+} elseif ($magoAtLeast170) {
+    $expected[false]['tests/fixtures/ConfigurationNegative.php'] = [
+        'non-existent-method' => 6,
+        'possible-method-access-on-null' => 1,
+    ];
+    $expected[true]['tests/fixtures/ConfigNodes.php'] = [
+        'mixed-method-access' => 44,
+        'mixed-return-statement' => 2,
+        'non-existent-method' => 2,
+        'possible-method-access-on-null' => 2,
+    ];
+    $expected[true]['tests/fixtures/ConfigNodesNegative.php'] = [
+        'non-existent-method' => 9,
+        'possible-method-access-on-null' => 2,
+    ];
+    $expected[true]['tests/fixtures/Configuration.php'] = [
+        'less-specific-return-statement' => 1,
+        'mixed-method-access' => 38,
+        'non-existent-method' => 6,
+    ];
+    $expected[true]['tests/fixtures/ConfigurationNegative.php'] = [
+        'mixed-method-access' => 7,
+        'non-existent-method' => 6,
+        'possible-method-access-on-null' => 1,
+    ];
+    $expected[true]['tests/fixtures/CustomNodeBuilderConfig.php'] = [
+        'mixed-method-access' => 35,
+        'mixed-return-statement' => 2,
+        'non-existent-method' => 2,
+        'possible-method-access-on-null' => 1,
+    ];
+    $expected[true]['tests/fixtures/CustomNodeBuilderConfigNegative.php'] = [
+        'mixed-method-access' => 1,
+        'non-existent-method' => 6,
+        'possible-method-access-on-null' => 2,
+    ];
+    $expected[true]['tests/fixtures/TreeBuilderReturnPaths.php'] = [
+        'mixed-method-access' => 4,
+        'non-existent-method' => 2,
+    ];
+    $expected[true]['tests/fixtures/TreeBuilderRootNodeReturn.php'] = [
+        'less-specific-return-statement' => 3,
+        'mixed-method-access' => 14,
+        'mixed-return-statement' => 1,
+        'non-existent-method' => 4,
+    ];
+}
+
 foreach ([false => 'with extension', true => '--no-extensions'] as $disabled => $label) {
     $failures += assertHistograms($label, $disabled ? $without : $with, $expected[$disabled]);
 }
@@ -401,10 +467,10 @@ $sites = [
                 '171:invalid-return-statement',
                 '189:invalid-return-statement',
                 '200:possibly-invalid-argument',
-                '202:invalid-return-statement',
+                ...($magoAtLeast170 ? [] : ['202:invalid-return-statement']),
                 '214:invalid-return-statement',
                 '234:invalid-return-statement',
-                '246:invalid-return-statement',
+                ...($magoAtLeast170 ? [] : ['246:invalid-return-statement']),
                 '260:invalid-return-statement',
             ]
             : [],
@@ -644,6 +710,48 @@ $sites = [
         ],
     ],
 ];
+if ($magoAtLeast170 && $isSymfony7) {
+    $sites[true]['tests/fixtures/TreeBuilderScopes.php'] = [];
+    $sites[true]['tests/fixtures/TreeBuilderScopesNegative.php'] = ['20:non-existent-method', '32:non-existent-method'];
+} elseif ($magoAtLeast170) {
+    $sites[true]['tests/fixtures/ConfigNodes.php'] = [
+        '13:mixed-return-statement',
+        '13:possible-method-access-on-null',
+        ...array_fill(0, 2, '15:mixed-method-access'),
+        '15:non-existent-method',
+        ...array_fill(0, 3, '16:mixed-method-access'),
+        ...array_fill(0, 3, '17:mixed-method-access'),
+        ...array_fill(0, 3, '18:mixed-method-access'),
+        ...array_fill(0, 3, '19:mixed-method-access'),
+        ...array_fill(0, 3, '20:mixed-method-access'),
+        ...array_fill(0, 3, '21:mixed-method-access'),
+        ...array_fill(0, 3, '22:mixed-method-access'),
+        '23:mixed-method-access',
+        '28:mixed-return-statement',
+        '28:possible-method-access-on-null',
+        ...array_fill(0, 2, '30:mixed-method-access'),
+        '30:non-existent-method',
+        ...array_fill(0, 3, '31:mixed-method-access'),
+        ...array_fill(0, 3, '32:mixed-method-access'),
+        ...array_fill(0, 3, '33:mixed-method-access'),
+        ...array_fill(0, 3, '34:mixed-method-access'),
+        ...array_fill(0, 6, '35:mixed-method-access'),
+    ];
+    $sites[true]['tests/fixtures/ConfigNodesNegative.php'] = [
+        '15:non-existent-method',
+        '15:possible-method-access-on-null',
+        '21:non-existent-method',
+        '22:non-existent-method',
+        '23:non-existent-method',
+        '24:non-existent-method',
+        '25:non-existent-method',
+        '26:non-existent-method',
+        '27:non-existent-method',
+        '28:non-existent-method',
+        '28:possible-method-access-on-null',
+    ];
+}
+
 foreach ([false => $with, true => $without] as $disabled => $issues) {
     $failures += assertSites($disabled ? '--no-extensions' : 'with extension', $issues, $sites[$disabled]);
 }
@@ -670,7 +778,7 @@ $xmlExpected = [
         // on single receivers and all-snake-case unions, while mixed unions fall back to invalidBehavior.
         'tests/fixtures-xml/ContainerXmlParameterNames.php' => [
             'incompatible-parameter-name' => 2,
-            'invalid-named-argument' => 2,
+            'invalid-named-argument' => $magoAtLeast170 ? 1 : 2,
             'symfony/private-service-access' => 3,
         ],
         'tests/fixtures-xml/ConsoleCommandNegative.php' => [
@@ -767,7 +875,7 @@ $xmlExpected = [
         ],
         'tests/fixtures-xml/ContainerXmlParameterNames.php' => [
             'incompatible-parameter-name' => 2,
-            'invalid-named-argument' => 2,
+            'invalid-named-argument' => $magoAtLeast170 ? 1 : 2,
         ],
         'tests/fixtures-xml/ConsoleCommandNegative.php' => [],
         'tests/fixtures-xml/Wave4ContractsNegative.php' => [
@@ -884,7 +992,7 @@ $failures += assertSites('xml with extension', $xmlWith, [
         '34:symfony/private-service-access',
         '39:invalid-named-argument',
         '39:symfony/private-service-access',
-        '40:invalid-named-argument',
+        ...($magoAtLeast170 ? [] : ['40:invalid-named-argument']),
     ],
 ]);
 $failures += assertMessageCount('xml with extension', $xmlWith, 'tests/fixtures-xml/ConsoleCommandNegative.php', 'symfony/unknown-console-argument', 'user_name', 1);
@@ -1027,18 +1135,18 @@ if ($arrayNodeHasTemplates) {
         'tests/fixtures-treebuilder-return/TreeBuilderRootNodeReturnPositive.php' => [],
         'tests/fixtures-treebuilder-return/TreeBuilderRootNodeReturnNegative.php' => [
             'incompatible-return-type' => 1,
-            'invalid-return-statement' => 15,
-            'less-specific-return-statement' => 1,
+            'invalid-return-statement' => $magoAtLeast170 ? 16 : 15,
+            'less-specific-return-statement' => $magoAtLeast170 ? 0 : 1,
             'non-existent-method' => 1,
         ],
     ]);
     $failures += assertHistograms('treebuilder return negative --no-extensions', $tbReturnWithout, [
         'tests/fixtures-treebuilder-return/TreeBuilderRootNodeReturnPositive.php' => [
-            'less-specific-return-statement' => 15,
+            ($magoAtLeast170 ? 'invalid-return-statement' : 'less-specific-return-statement') => $magoAtLeast170 ? 13 : 15,
         ],
         'tests/fixtures-treebuilder-return/TreeBuilderRootNodeReturnNegative.php' => [
             'incompatible-return-type' => 1,
-            'less-specific-return-statement' => 16,
+            ($magoAtLeast170 ? 'invalid-return-statement' : 'less-specific-return-statement') => 16,
             'non-existent-method' => 1,
         ],
     ]);
@@ -1052,7 +1160,7 @@ if ($arrayNodeHasTemplates) {
             '66:invalid-return-statement',
             '71:invalid-return-statement',
             '76:invalid-return-statement',
-            '86:less-specific-return-statement',
+            $magoAtLeast170 ? '86:invalid-return-statement' : '86:less-specific-return-statement',
             '91:non-existent-method',
             '97:invalid-return-statement',
             '99:invalid-return-statement',
@@ -1078,7 +1186,7 @@ $failures += assertHistograms('treebuilder global with extension', $tbGlobalWith
 $failures += assertHistograms('treebuilder global --no-extensions', $tbGlobalWithout, [
     'tests/fixtures-treebuilder-global/GlobalTreeBuilder.php' => [
         'mixed-method-access' => 1,
-        'non-existent-method' => 2,
+        'non-existent-method' => $magoAtLeast170 ? 1 : 2,
     ],
     'tests/fixtures-treebuilder-global/GlobalTreeBuilderNegative.php' => [
         'non-existent-method' => 2,
@@ -1111,7 +1219,7 @@ $failures += assertHistograms('lifecycle with extension', $lifecycleWith, [
 ]);
 $failures += assertHistograms('lifecycle --no-extensions', $lifecycleWithout, [
     'tests/fixtures-lifecycle/LifecycleAndEntryPoints.php' => [
-        'invalid-return-statement' => $isSymfony7 ? 1 : 0,
+        'invalid-return-statement' => $isSymfony7 && !$magoAtLeast170 ? 1 : 0,
         'missing-constructor' => 5,
         'uninitialized-property' => 2,
         'unused-method' => 4,

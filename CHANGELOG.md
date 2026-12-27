@@ -13,9 +13,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- Self-analysis runs on Mago `1.65.0`. Relative to `0.1.0`, the baseline replaces `redundant-comparison`, `redundant-logical-operation`, and `redundant-null-coalesce` with `redundant-condition-given-docblock-type`, and removes `impossible-type-comparison` after Mago `1.64.0` resolved those three findings.
+- Self-analysis runs on Mago `1.70.0`. The baseline now permits one `invalid-type-cast` finding, down from two. Relative to `0.1.0`, the baseline replaces `redundant-comparison`, `redundant-logical-operation`, and `redundant-null-coalesce` with `redundant-condition-given-docblock-type`, and removes `impossible-type-comparison` after Mago `1.64.0` resolved those three findings.
 
 ### Fixed
+
+- The runtime tests account for HttpFoundation 7.4.26 reindexing locale arrays before selecting a fallback language.
 
 - `SerializerReturnTypeProvider` only narrows `denormalize()` and `deserialize()` when the called method is declared in the `Symfony\Component\Serializer` namespace. A project denormalizer that declares its own `denormalize()`, such as one that returns an `int` timestamp for a date class, keeps its declared return type instead of being typed as an instance of `$type`.
 - `TreeBuilderRootNodeIndex` is built by every worker on its first lookup of an analysis, instead of by a before-analysis hook. Mago runs before-analysis hooks in one worker only, so with `workers` unset or above `1` the other workers typed `getRootNode()` as `ArrayNodeDefinition` and results depended on which worker analyzed which file.
