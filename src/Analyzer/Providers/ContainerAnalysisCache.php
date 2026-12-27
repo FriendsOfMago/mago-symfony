@@ -26,8 +26,16 @@ final class ContainerAnalysisCache
 
     public function forCodebase(Codebase $codebase): ContainerAnalysis
     {
-        // Fall back to request scope if the SDK no longer exposes the shared cache.
-        $key = CodebaseMetadata::cache($codebase) ?? $codebase;
+        // Repeated lookups on one request can skip the metadata lookup.
+        return $this->analyses[$codebase] ??= $this->forGeneration($codebase);
+    }
+
+    private function forGeneration(Codebase $codebase): ContainerAnalysis
+    {
+        $key = CodebaseMetadata::cache($codebase);
+        if ($key === null) {
+            return new ContainerAnalysis(($this->load)());
+        }
 
         return $this->analyses[$key] ??= new ContainerAnalysis(($this->load)());
     }

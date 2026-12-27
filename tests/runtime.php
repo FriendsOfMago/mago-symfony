@@ -921,6 +921,8 @@ try {
     file_put_contents($path, json_encode(['parameters' => ['app.name' => 'two']], JSON_THROW_ON_ERROR));
     check($getName($restored) === 'two', 'A changed parameter replaces its old type');
     check($getNullable($restored) === null, 'A removed service loses its type');
+    check($getNullable($before) === Sdk\Type::union(Sdk\Type::namedObject(Greeter::class), Sdk\Type::null())->encode(), 'A later lookup does not overwrite the original snapshot');
+    check($services->getReturnType($providerContext($after, 'get', 'shop.greeter'))?->encode() === Sdk\Type::namedObject(Mailer::class)->encode(), 'A nullable lookup does not make the default lookup nullable');
 } finally {
     unlink($path);
 }

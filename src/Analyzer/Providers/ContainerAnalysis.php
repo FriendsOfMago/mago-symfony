@@ -13,8 +13,8 @@ use Mago\Sdk\Analyzer\Type;
  */
 final class ContainerAnalysis
 {
-    /** @var array<string, Type> */
-    public array $mappedTypes = [];
+    /** @var array<string, Type|null> */
+    public array $serviceTypes = [];
 
     /** @var array<string, Type> */
     public array $nullableTypes = [];

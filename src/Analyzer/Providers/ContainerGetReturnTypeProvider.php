@@ -55,9 +55,6 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         'symfony\\contracts\\service\\serviceproviderinterface' => true,
     ];
 
-    /** @var array<string, Type> */
-    private array $serviceTypes = [];
-
     private ?Type $nullType = null;
     private ?Type $containerBuilderType = null;
     private ?Type $throwingDefaultType = null;
@@ -85,7 +82,12 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         }
 
         $analysis = $this->container->forCodebase($context->codebase);
-        $serviceType = $this->resolveServiceType($id, $context, $analysis);
+        // The service ID has a fixed target in this snapshot. Only the flag
+        // handling below depends on the individual call and its receiver.
+        if (!array_key_exists($id, $analysis->serviceTypes)) {
+            $analysis->serviceTypes[$id] = $this->resolveServiceType($id, $context, $analysis);
+        }
+        $serviceType = $analysis->serviceTypes[$id];
         if ($serviceType === null) {
             return null;
         }
@@ -167,14 +169,11 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
 
         $mappedClass = $analysis->services->classFor($id);
         if ($mappedClass !== null) {
-            if (isset($analysis->mappedTypes[$mappedClass])) {
-                return $analysis->mappedTypes[$mappedClass];
-            }
             if (!$context->codebase->classOrInterfaceExists($mappedClass)) {
                 return null;
             }
 
-            return $analysis->mappedTypes[$mappedClass] = $this->serviceType($mappedClass);
+            return Type::namedObject($mappedClass);
         }
 
         if ($id === '' || str_contains($id, '.')) {
@@ -197,7 +196,7 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
             return null;
         }
 
-        return $this->serviceType($classLike->originalName);
+        return Type::namedObject($classLike->originalName);
     }
 
     /**
@@ -233,11 +232,6 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         }
 
         return false;
-    }
-
-    private function serviceType(string $serviceClass): Type
-    {
-        return $this->serviceTypes[$serviceClass] ??= Type::namedObject($serviceClass);
     }
 
     private function makeNullable(ContainerAnalysis $analysis, string $cacheKey, Type $serviceType): Type
