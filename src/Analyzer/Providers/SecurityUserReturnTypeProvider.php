@@ -8,6 +8,7 @@ use Mago\Sdk\Analyzer\MethodReturnTypeProvider;
 use Mago\Sdk\Analyzer\MethodTarget;
 use Mago\Sdk\Analyzer\ReturnTypeProviderContext;
 use Mago\Sdk\Analyzer\Type;
+use WeakMap;
 
 /**
  * Narrows Symfony Security getUser() return types to a configured UserInterface
@@ -22,10 +23,13 @@ final class SecurityUserReturnTypeProvider implements MethodReturnTypeProvider
     private const USER_INTERFACE = 'Symfony\\Component\\Security\\Core\\User\\UserInterface';
     private const LOWER_USER_INTERFACE = 'symfony\\component\\security\\core\\user\\userinterface';
 
-    private bool $validated = false;
-    private ?Type $nullableUserType = null;
+    /** @var WeakMap<object, Type|false> */
+    private WeakMap $userTypes;
 
-    public function __construct(private readonly string $userClass) {}
+    public function __construct(private readonly string $userClass)
+    {
+        $this->userTypes = new WeakMap();
+    }
 
     public static function configuredUserClass(): ?string
     {
@@ -51,18 +55,20 @@ final class SecurityUserReturnTypeProvider implements MethodReturnTypeProvider
 
     public function getReturnType(ReturnTypeProviderContext $context): ?Type
     {
-        if ($this->validated) {
-            return $this->nullableUserType;
-        }
+        $key = CodebaseMetadata::cache($context->codebase) ?? $context->codebase;
+        $type = $this->userTypes[$key] ??= $this->resolveUserType($context);
 
+        return $type === false ? null : $type;
+    }
+
+    private function resolveUserType(ReturnTypeProviderContext $context): Type|false
+    {
         if (!$context->codebase->classOrInterfaceExists($this->userClass)) {
             fwrite(
                 STDERR,
                 "mago-symfony: " . self::ENVIRONMENT_VARIABLE . " `{$this->userClass}` does not exist in the analyzed codebase; Security getUser() will not be narrowed.\n",
             );
-            $this->validated = true;
-
-            return null;
+            return false;
         }
 
         if (!$this->implementsUserInterface($context)) {
@@ -70,19 +76,13 @@ final class SecurityUserReturnTypeProvider implements MethodReturnTypeProvider
                 STDERR,
                 "mago-symfony: " . self::ENVIRONMENT_VARIABLE . " `{$this->userClass}` does not implement " . self::USER_INTERFACE . "; Security getUser() will not be narrowed.\n",
             );
-            $this->validated = true;
-
-            return null;
+            return false;
         }
 
-        $resolved = Type::union(
+        return Type::union(
             Type::namedObject($this->userClass),
             Type::null(),
         );
-        $this->nullableUserType = $resolved;
-        $this->validated = true;
-
-        return $resolved;
     }
 
     private function implementsUserInterface(ReturnTypeProviderContext $context): bool

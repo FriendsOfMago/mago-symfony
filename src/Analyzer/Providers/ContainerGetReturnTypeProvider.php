@@ -18,7 +18,6 @@ use Mago\Sdk\Analyzer\Type\NamedObjectType;
 use Mago\Sdk\Analyzer\Type\ScalarType;
 use Mago\Sdk\Analyzer\Type\SimpleAtomicType;
 use Mago\Sdk\Analyzer\Type\SimpleAtomicTypeKind;
-use WeakMap;
 
 /**
  * ContainerInterface::get() returns ?object, so every call loses its type.
@@ -56,26 +55,12 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         'symfony\\contracts\\service\\serviceproviderinterface' => true,
     ];
 
-    /** @var array<string, Type> */
-    private array $serviceTypes = [];
-
-    /** @var array<string, Type> */
-    private array $nullableServiceTypes = [];
-
-    /** @var WeakMap<object, array<string, Type>> Mapped services verified in each analysis. */
-    private WeakMap $mappedTypes;
-
     private ?Type $nullType = null;
     private ?Type $containerBuilderType = null;
     private ?Type $throwingDefaultType = null;
     private ?Type $throwingBuilderType = null;
-    private readonly bool $hasFactories;
 
-    public function __construct(private readonly ServiceClassMap $services)
-    {
-        $this->mappedTypes = new WeakMap();
-        $this->hasFactories = $services->hasFactories();
-    }
+    public function __construct(private readonly ContainerAnalysisCache $container) {}
 
     public function getTargets(): array
     {
@@ -96,7 +81,13 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
             return null;
         }
 
-        $serviceType = $this->resolveServiceType($id, $context);
+        $analysis = $this->container->forCodebase($context->codebase);
+        // The service ID has a fixed target in this snapshot. Only the flag
+        // handling below depends on the individual call and its receiver.
+        if (!array_key_exists($id, $analysis->serviceTypes)) {
+            $analysis->serviceTypes[$id] = $this->resolveServiceType($id, $context, $analysis);
+        }
+        $serviceType = $analysis->serviceTypes[$id];
         if ($serviceType === null) {
             return null;
         }
@@ -122,7 +113,7 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
 
         $flagType = $invalidBehavior->type;
         if ($flagType === null) {
-            return $this->makeNullable($id, $serviceType);
+            return $this->makeNullable($analysis, $id, $serviceType);
         }
 
         $classification = self::classifyBehaviorFlag($flagType);
@@ -131,12 +122,12 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         }
 
         if ($classification === self::FLAG_NEVER_THROWS) {
-            return $this->makeNullable($id, $serviceType);
+            return $this->makeNullable($analysis, $id, $serviceType);
         }
 
         $isBuilder = $this->isContainerBuilder($context);
         if ($classification === self::FLAG_BUILDER_ONLY) {
-            return $isBuilder ? $serviceType : $this->makeNullable($id, $serviceType);
+            return $isBuilder ? $serviceType : $this->makeNullable($analysis, $id, $serviceType);
         }
 
         $throwing = $isBuilder ? $this->throwingBuilderType() : $this->throwingDefaultType();
@@ -145,7 +136,7 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         }
 
         // Container returns null for flag 0, despite ContainerInterface's conditional PHPDoc.
-        return $this->makeNullable($id, $serviceType);
+        return $this->makeNullable($analysis, $id, $serviceType);
     }
 
     /**
@@ -164,10 +155,10 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         return null;
     }
 
-    private function resolveServiceType(string $id, ReturnTypeProviderContext $context): ?Type
+    private function resolveServiceType(string $id, ReturnTypeProviderContext $context, ContainerAnalysis $analysis): ?Type
     {
-        if ($this->hasFactories) {
-            $factory = $this->services->factoryFor($id);
+        if ($analysis->services->hasFactories()) {
+            $factory = $analysis->services->factoryFor($id);
             if ($factory !== null) {
                 $factoryType = $this->resolveFactoryReturnType($factory, $context);
                 if ($factoryType !== null) {
@@ -176,23 +167,13 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
             }
         }
 
-        $mappedClass = $this->services->classFor($id);
+        $mappedClass = $analysis->services->classFor($id);
         if ($mappedClass !== null) {
-            $cache = CodebaseMetadata::cache($context->codebase);
-            $verified = $cache !== null ? ($this->mappedTypes[$cache][$mappedClass] ?? null) : null;
-            if ($verified !== null) {
-                return $verified;
-            }
             if (!$context->codebase->classOrInterfaceExists($mappedClass)) {
                 return null;
             }
 
-            $type = $this->serviceType($mappedClass);
-            if ($cache !== null) {
-                $this->mappedTypes[$cache] ??= [];
-                $this->mappedTypes[$cache][$mappedClass] = $type;
-            }
-            return $type;
+            return Type::namedObject($mappedClass);
         }
 
         if ($id === '' || str_contains($id, '.')) {
@@ -215,7 +196,7 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
             return null;
         }
 
-        return $this->serviceType($classLike->originalName);
+        return Type::namedObject($classLike->originalName);
     }
 
     /**
@@ -253,24 +234,19 @@ final class ContainerGetReturnTypeProvider implements MethodReturnTypeProvider
         return false;
     }
 
-    private function serviceType(string $serviceClass): Type
+    private function makeNullable(ContainerAnalysis $analysis, string $cacheKey, Type $serviceType): Type
     {
-        return $this->serviceTypes[$serviceClass] ??= Type::namedObject($serviceClass);
-    }
-
-    private function makeNullable(string $cacheKey, Type $serviceType): Type
-    {
-        if (isset($this->nullableServiceTypes[$cacheKey])) {
-            return $this->nullableServiceTypes[$cacheKey];
+        if (isset($analysis->nullableTypes[$cacheKey])) {
+            return $analysis->nullableTypes[$cacheKey];
         }
 
         foreach ($serviceType->atomicTypes as $atomic) {
             if ($atomic instanceof SimpleAtomicType && $atomic->kind === SimpleAtomicTypeKind::Null) {
-                return $this->nullableServiceTypes[$cacheKey] = $serviceType;
+                return $analysis->nullableTypes[$cacheKey] = $serviceType;
             }
         }
 
-        return $this->nullableServiceTypes[$cacheKey] = Type::union($serviceType, $this->nullType ??= Type::null());
+        return $analysis->nullableTypes[$cacheKey] = Type::union($serviceType, $this->nullType ??= Type::null());
     }
 
     private function isContainerBuilder(ReturnTypeProviderContext $context): bool
