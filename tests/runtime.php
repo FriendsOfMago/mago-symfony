@@ -9,6 +9,7 @@ use Mago\Sdk\Analyzer as Sdk;
 use Mago\Sdk\Internal as Internal;
 use Mago\Sdk\PHPVersion;
 use Mago\Sdk\Span;
+use MagoSymfony\Analyzer\Providers\ContainerAnalysisCache;
 use MagoSymfony\Analyzer\Providers\ContainerGetReturnTypeProvider;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -848,35 +849,106 @@ $explicitMap = \MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(
 );
 check($explicitMap->classFor('shop.greeter') === Greeter::class, 'ServiceClassMap::fromOptions loads explicit containerMap with autoDiscovery disabled');
 
-// A worker can see the same service map across analyses while its target class disappears.
-$mappedProvider = new ContainerGetReturnTypeProvider($explicitMap);
-$lookupGreeter = static function (Internal\Analyzer\MetadataCache $cache) use ($mappedProvider): ?Sdk\Type {
+// Model multiple requests in one worker. Each request has a new Codebase,
+// while all requests from one analysis share the same metadata cache.
+$providerContext = static function (
+    Internal\Analyzer\MetadataCache $cache,
+    string $method,
+    ?string $id = null,
+    bool $nullable = false,
+): Sdk\ReturnTypeProviderContext {
     $host = new Internal\HostClient(new Internal\Protocol\FrameCodec(), new Internal\Io\ResourceWriter(fopen('php://memory', 'w+')));
     $token = new Internal\SignalCancellationToken();
     $span = new Span(0, 1);
+    $arguments = [];
+    if ($id !== null) {
+        $arguments[] = new Sdk\Argument(null, false, false, $span, "'{$id}'", Sdk\Type::literalString($id));
+    }
+    if ($nullable) {
+        $arguments[] = new Sdk\Argument(null, false, false, $span, '2', Sdk\Type::literalInt(2));
+    }
+    $receiver = $method === 'getUser' ? \Symfony\Bundle\SecurityBundle\Security::class : ContainerInterface::class;
     $call = new Sdk\Invocation(
         Sdk\InvocationKind::InstanceMethod,
-        'get',
-        ContainerInterface::class,
-        Sdk\Type::namedObject(ContainerInterface::class),
+        $method,
+        $receiver,
+        Sdk\Type::namedObject($receiver),
         $span,
-        [new Sdk\Argument(null, false, false, $span, "'shop.greeter'", Sdk\Type::literalString('shop.greeter'))],
+        $arguments,
     );
 
-    return $mappedProvider->getReturnType(new Sdk\ReturnTypeProviderContext(
+    return new Sdk\ReturnTypeProviderContext(
         PHPVersion::fromParts(8, 3),
         new Sdk\Codebase($host, 1, $token, $cache),
         $call,
         new Sdk\TypeComparator($host, 1, $token, $cache),
         $token,
-    ));
+    );
 };
 $before = new Internal\Analyzer\MetadataCache(1);
 $after = new Internal\Analyzer\MetadataCache(2);
-$before->existence[Internal\Analyzer\Protocol::EXISTS_CLASS_OR_INTERFACE][strtolower(Greeter::class)] = true;
-$after->existence[Internal\Analyzer\Protocol::EXISTS_CLASS_OR_INTERFACE][strtolower(Greeter::class)] = false;
-check($lookupGreeter($before)?->encode() === Sdk\Type::namedObject(Greeter::class)->encode(), 'Mapped service resolves in its original analysis');
-check($lookupGreeter($after) === null, 'A removed mapped class is not reused in a later analysis');
+$restored = new Internal\Analyzer\MetadataCache(3);
+$exists = Internal\Analyzer\Protocol::EXISTS_CLASS_OR_INTERFACE;
+$before->existence[$exists][strtolower(Greeter::class)] = true;
+$after->existence[$exists][strtolower(Greeter::class)] = false;
+$after->existence[$exists][strtolower(Mailer::class)] = true;
+$restored->existence[$exists][strtolower(Greeter::class)] = true;
+$mappedProvider = new ContainerGetReturnTypeProvider(new ContainerAnalysisCache(static fn() => $explicitMap));
+check($mappedProvider->getReturnType($providerContext($before, 'get', 'shop.greeter'))?->encode() === Sdk\Type::namedObject(Greeter::class)->encode(), 'Mapped service resolves in its original analysis');
+check($mappedProvider->getReturnType($providerContext($after, 'get', 'shop.greeter')) === null, 'A removed mapped class is not reused in a later analysis');
+
+$path = tempnam(sys_get_temp_dir(), 'symfony-map-');
+try {
+    file_put_contents($path, json_encode(['shop.greeter' => Greeter::class], JSON_THROW_ON_ERROR));
+    $registry = new Sdk\PluginRegistry();
+    (new \MagoSymfony\Analyzer\SymfonyPlugin(containerMap: $path, environment: false, containerAutoDiscovery: false))->register($registry);
+    foreach ($registry->getMethodReturnTypeProviders() as $provider) {
+        if ($provider instanceof ContainerGetReturnTypeProvider) {
+            $services = $provider;
+        }
+        if ($provider instanceof \MagoSymfony\Analyzer\Providers\ParameterReturnTypeProvider) {
+            $parameters = $provider;
+        }
+    }
+    check(isset($services, $parameters), 'An initially parameterless map supports later parameter additions');
+    $getNullable = static fn($cache) => $services->getReturnType($providerContext($cache, 'get', 'shop.greeter', true))?->encode();
+    $getName = static fn($cache) => $parameters->getReturnType($providerContext($cache, 'getParameter', 'app.name'))?->getLiteralString();
+    check($getNullable($before) === Sdk\Type::union(Sdk\Type::namedObject(Greeter::class), Sdk\Type::null())->encode(), 'First nullable service type');
+    file_put_contents($path, json_encode(['services' => ['shop.greeter' => Mailer::class], 'parameters' => ['app.name' => 'one']], JSON_THROW_ON_ERROR));
+    check($getName($before) === null, 'A second provider shares the first snapshot');
+    check($getName($after) === 'one', 'A new analysis picks up the first parameter');
+    check($getNullable($after) === Sdk\Type::union(Sdk\Type::namedObject(Mailer::class), Sdk\Type::null())->encode(), 'Rebinding a service updates its nullable type');
+    file_put_contents($path, json_encode(['parameters' => ['app.name' => 'two']], JSON_THROW_ON_ERROR));
+    check($getName($restored) === 'two', 'A changed parameter replaces its old type');
+    check($getNullable($restored) === null, 'A removed service loses its type');
+} finally {
+    unlink($path);
+}
+
+$xmlPath = tempnam(sys_get_temp_dir(), 'symfony-xml-');
+try {
+    $xml = file_get_contents(__DIR__ . '/container.xml');
+    file_put_contents($xmlPath, $xml);
+    $xmlCache = new ContainerAnalysisCache(static fn() => \MagoSymfony\Analyzer\Providers\ServiceClassMap::fromOptions(containerXml: $xmlPath));
+    $first = $xmlCache->forCodebase($providerContext($before, 'get', 'xml.public.greeter')->codebase);
+    check(!$first->services->isPrivateService('xml.public.greeter'), 'The original XML service is public');
+    file_put_contents($xmlPath, str_replace('public="true"', 'public="false"', $xml));
+    $second = $xmlCache->forCodebase($providerContext($after, 'get', 'xml.public.greeter')->codebase);
+    check($second->services->isPrivateService('xml.public.greeter'), 'A rebuilt XML dump updates visibility');
+} finally {
+    unlink($xmlPath);
+}
+
+$userClass = 'SymfonyFixture\\User';
+$userProvider = new \MagoSymfony\Analyzer\Providers\SecurityUserReturnTypeProvider($userClass);
+foreach ([$before, $restored] as $generation) {
+    $generation->existence[$exists][strtolower($userClass)] = true;
+    $generation->relations[Internal\Analyzer\Protocol::ALL_ANCESTORS][strtolower($userClass)] = [\Symfony\Component\Security\Core\User\UserInterface::class];
+}
+$after->existence[$exists][strtolower($userClass)] = false;
+check($userProvider->getReturnType($providerContext($before, 'getUser')) !== null, 'Valid user is narrowed');
+check($userProvider->getReturnType($providerContext($after, 'getUser')) === null, 'A removed user loses its type');
+check($userProvider->getReturnType($providerContext($restored, 'getUser')) !== null, 'A negative user lookup expires with the analysis');
 
 $autoTmpDir = sys_get_temp_dir() . '/mago-symfony-autodiscovery-' . getmypid();
 $prevCwd = getcwd();

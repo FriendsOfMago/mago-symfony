@@ -2,6 +2,12 @@
 
 This page explains why `friendsofmago/mago-symfony` does not narrow or check specific Symfony patterns. Most boundaries come from Mago SDK limits or Symfony runtime rules where narrowing would hide real bugs.
 
+## Watch mode
+
+Each worker reloads its JSON map or XML dump the first time a container provider or hook runs in a new analysis. Calls in that analysis share one snapshot. Write the updated container before editing the PHP caller.
+
+In Mago 1.71.0, changing the map alone does not trigger `mago analyze --watch`. Mago can also skip an unchanged caller when a missing class behind a string service ID reappears. Restart watch after rebuilding the container or restoring a mapped class to refresh all callers. Restart it also when switching from JSON to XML so that Mago registers the XML service access checks.
+
 ## Mago SDK boundaries
 
 - **`ContainerInterface::has()` does not narrow a later `get()`.** Mago `1.60.2` through `1.65.0` narrows only parameter variables and `$this` in invocation assertions. Because the container lookup key is a string argument, `has('app.foo')` cannot refine a later `get('app.foo')`.

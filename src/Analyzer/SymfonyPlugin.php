@@ -11,6 +11,7 @@ use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
 use MagoSymfony\Analyzer\Providers\ConsoleCommandArgumentsHook;
 use MagoSymfony\Analyzer\Providers\ConsoleHelperReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\ContainerAnalysisCache;
 use MagoSymfony\Analyzer\Providers\ContainerGetAccessHook;
 use MagoSymfony\Analyzer\Providers\ContainerGetReturnTypeProvider;
 use MagoSymfony\Analyzer\Providers\ControllerAttributesReturnTypeProvider;
@@ -66,21 +67,32 @@ final class SymfonyPlugin implements Plugin
 
     public function register(PluginRegistry $registry): void
     {
-        // The container map is only loaded when the container feature is on, so
-        // a host without it never reads a container file or fails on a bad path.
-        $container = $this->container
-            ? ServiceClassMap::fromOptions(
+        $registry->enableProviderMemoization();
+        if ($this->container) {
+            $load = fn(): ServiceClassMap => ServiceClassMap::fromOptions(
                 autoDiscovery: $this->containerAutoDiscovery ?? true,
                 containerXml: $this->containerXml,
                 containerMap: $this->containerMap,
                 environment: $this->environment,
-            )
-            : null;
-        $registry->enableProviderMemoization();
-        if ($container !== null) {
+            );
+            // Validate configured paths at startup. A worker may first be called
+            // several generations later, so do not reuse this snapshot for analysis.
+            $initial = $load();
+            $container = new ContainerAnalysisCache($load);
             $registry->registerMethodReturnTypeProvider(new ContainerGetReturnTypeProvider($container));
-            if ($container->hasParameters()) {
+            // A rebuild can add the first parameter to a previously empty map.
+            if (
+                $this->containerAutoDiscovery !== false
+                || $this->environment
+                || $this->containerXml !== null
+                || $this->containerMap !== null
+            ) {
                 $registry->registerMethodReturnTypeProvider(new ParameterReturnTypeProvider($container));
+            }
+            if ($initial->isXmlLoaded()) {
+                $registry->registerMethodCallAnalysisHook(
+                    new ContainerGetAccessHook($container, $this->strictUnknownServices()),
+                );
             }
         }
         if ($this->http) {
@@ -113,11 +125,6 @@ final class SymfonyPlugin implements Plugin
         }
         if ($this->entryPoints) {
             self::registerEntryPoints($registry);
-        }
-        if ($container !== null && $container->isXmlLoaded()) {
-            $registry->registerMethodCallAnalysisHook(
-                new ContainerGetAccessHook($container, $this->strictUnknownServices()),
-            );
         }
         if ($this->console) {
             $registry->registerClassLikeAnalysisHook(new ConsoleCommandArgumentsHook());

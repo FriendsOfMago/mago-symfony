@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SymfonyBench;
 
 use MagoSymfony\Analyzer\Providers\ConfigEndReturnTypeProvider;
+use MagoSymfony\Analyzer\Providers\ContainerAnalysisCache;
 use MagoSymfony\Analyzer\Providers\ContainerGetReturnTypeProvider;
 use MagoSymfony\Analyzer\Providers\RootNodeReturnTypeProvider;
 use MagoSymfony\Analyzer\Providers\ServiceClassMap;
@@ -179,7 +180,7 @@ function providerWorkloads(): array
 
     $mapPath = __DIR__ . '/container-map.json';
     putenv(ServiceClassMap::ENVIRONMENT_VARIABLE . '=' . $mapPath);
-    $serviceMap = ServiceClassMap::fromEnvironment();
+    $serviceMap = new ContainerAnalysisCache(static fn() => ServiceClassMap::fromEnvironment());
 
     $containerProvider = new ContainerGetReturnTypeProvider($serviceMap);
     $rootNodeProvider = new RootNodeReturnTypeProvider();

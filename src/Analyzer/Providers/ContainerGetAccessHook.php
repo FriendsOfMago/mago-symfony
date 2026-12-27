@@ -45,14 +45,8 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
 
     private const TEST_CASE = 'phpunit\\framework\\testcase';
 
-    /** @var array<string, bool> */
-    private array $exemptReceiverCache = [];
-
-    /** @var array<string, bool> */
-    private array $testCaseClassCache = [];
-
     public function __construct(
-        private readonly ServiceClassMap $services,
+        private readonly ContainerAnalysisCache $container,
         private readonly bool $strictUnknownServices = false,
     ) {}
 
@@ -76,8 +70,9 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
 
     public function analyze(NodeAnalysisContext $context): void
     {
+        $services = $this->container->forCodebase($context->codebase)->services;
         $receiverType = $context->receiverType;
-        if (!$this->services->isXmlLoaded() || !$receiverType instanceof Type) {
+        if (!$services->isXmlLoaded() || !$receiverType instanceof Type) {
             return;
         }
 
@@ -113,7 +108,7 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
             }
         }
 
-        if ($this->services->isPrivateService($id)) {
+        if ($services->isPrivateService($id)) {
             $context->report(
                 Level::Error,
                 self::PRIVATE_SERVICE_ISSUE,
@@ -126,7 +121,7 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
             return;
         }
 
-        if (!$this->strictUnknownServices || $this->services->isKnownService($id)) {
+        if (!$this->strictUnknownServices || $services->isKnownService($id)) {
             return;
         }
 
@@ -171,17 +166,13 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
             return true;
         }
 
-        if (isset($this->exemptReceiverCache[$lower])) {
-            return $this->exemptReceiverCache[$lower];
-        }
-
         foreach ($context->codebase->getClassAncestors($name) as $ancestor) {
             if (isset(self::EXEMPT_RECEIVERS[strtolower($ancestor)])) {
-                return $this->exemptReceiverCache[$lower] = true;
+                return true;
             }
         }
 
-        return $this->exemptReceiverCache[$lower] = false;
+        return false;
     }
 
     private function isInsideTestCase(NodeAnalysisContext $context): bool
@@ -196,21 +187,17 @@ final class ContainerGetAccessHook implements MethodCallAnalysisHook
                 }
 
                 $lower = strtolower($className);
-                if (isset($this->testCaseClassCache[$lower])) {
-                    return $this->testCaseClassCache[$lower];
-                }
-
                 if ($lower === self::TEST_CASE) {
-                    return $this->testCaseClassCache[$lower] = true;
+                    return true;
                 }
 
                 foreach ($context->codebase->getClassAncestors($className) as $ancestor) {
                     if (strtolower($ancestor) === self::TEST_CASE) {
-                        return $this->testCaseClassCache[$lower] = true;
+                        return true;
                     }
                 }
 
-                return $this->testCaseClassCache[$lower] = false;
+                return false;
             }
             $node = $source->getParent($node);
         }
