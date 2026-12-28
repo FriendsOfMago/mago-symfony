@@ -41,6 +41,8 @@ $magoAtLeast161 = version_compare($magoVersion, '1.61.0', '>=');
 // methods on the declaring class without filtering by public visibility (unused-method still reports them).
 $magoAtLeast162 = version_compare($magoVersion, '1.62.0', '>=');
 $magoAtLeast170 = version_compare($magoVersion, '1.70.0', '>=');
+// Mago 1.72 tracks a TreeBuilder reassigned through a reference again.
+$tracksAliasRebind = !$magoAtLeast170 || version_compare($magoVersion, '1.72.0', '>=');
 
 $validated = run([...$magoCommand, 'extension', 'validate']);
 fwrite(STDOUT, "extension validate (exit {$validated['exit']}):\n");
@@ -321,7 +323,7 @@ $expected = [
 // Mago 1.70 infers more of the fluent Config API without the extension.
 if ($magoAtLeast170 && $isSymfony7) {
     $expected[false]['tests/fixtures/TreeBuilderReturnPathsNegative.php'] = [
-        'invalid-return-statement' => 14,
+        'invalid-return-statement' => $tracksAliasRebind ? 15 : 14,
         'possibly-invalid-argument' => 1,
     ];
     $expected[true]['tests/fixtures/Configuration.php'] = [];
@@ -470,7 +472,7 @@ $sites = [
                 ...($magoAtLeast170 ? [] : ['202:invalid-return-statement']),
                 '214:invalid-return-statement',
                 '234:invalid-return-statement',
-                ...($magoAtLeast170 ? [] : ['246:invalid-return-statement']),
+                ...($tracksAliasRebind ? ['246:invalid-return-statement'] : []),
                 '260:invalid-return-statement',
             ]
             : [],
