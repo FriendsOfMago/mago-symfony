@@ -43,7 +43,6 @@ command = [
     "-d", "memory_limit=512M",
     "-d", "opcache.enable_cli=1",
     "-d", "opcache.file_cache=${MAGO_EXTENSION_CACHE_DIR}",
-    "-d", "opcache.file_cache_only=1",
     "vendor/friendsofmago/mago-symfony/resources/worker.php",
 ]
 ```
