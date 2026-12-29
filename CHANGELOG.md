@@ -13,7 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- Self-analysis runs on Mago `1.70.0`. The baseline now permits one `invalid-type-cast` finding, down from two. Relative to `0.1.0`, the baseline replaces `redundant-comparison`, `redundant-logical-operation`, and `redundant-null-coalesce` with `redundant-condition-given-docblock-type`, and removes `impossible-type-comparison` after Mago `1.64.0` resolved those three findings.
+- Self-analysis runs on Mago `1.74.0`. The baseline now permits one `invalid-type-cast` finding, down from two. Relative to `0.1.0`, the baseline replaces `redundant-comparison`, `redundant-logical-operation`, and `redundant-null-coalesce` with `redundant-condition-given-docblock-type`, and removes `impossible-type-comparison` after Mago `1.64.0` resolved those three findings.
 
 ### Fixed
 

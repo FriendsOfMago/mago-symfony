@@ -30,6 +30,28 @@ To debug a provider with Xdebug, override `XDEBUG_MODE` in the shell because the
 XDEBUG_MODE=debug vendor/bin/mago analyze
 ```
 
+## Optional worker cache
+
+With Mago 1.74.0 or later and PHP OPcache installed, the worker can reuse compiled PHP files
+between runs. Replace the existing `command` in `[extension-hosts.symfony]` with the following.
+
+```toml
+command = [
+    "php",
+    "-d", "xdebug.mode=off",
+    "-d", "pcov.enabled=0",
+    "-d", "memory_limit=512M",
+    "-d", "opcache.enable_cli=1",
+    "-d", "opcache.file_cache=${MAGO_EXTENSION_CACHE_DIR}",
+    "vendor/friendsofmago/mago-symfony/resources/worker.php",
+]
+```
+
+Leave `${MAGO_EXTENSION_CACHE_DIR}` as written. Mago creates a
+[cache directory for each host](https://mago.carthage.software/1.74.0/en/extensions/configuration/#cache-directory)
+and PHP expands the variable at startup. Use the default command above if Mago cannot create
+the directory. You can delete the cache between runs.
+
 ## Protocol and stream separation
 
 Mago communicates with the worker over standard input and standard output using binary frames. Any stray text written to standard output breaks framing.
