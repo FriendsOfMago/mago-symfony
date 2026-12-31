@@ -74,7 +74,7 @@ jobs:
             suite: full
           - php: "8.4"
             symfony: "6.4"
-            mago: "1.74.0"
+            mago: "1.74.1"
             suite: full
           - php: "8.4"
             symfony: "6.4"
@@ -98,7 +98,7 @@ jobs:
             suite: full
           - php: "8.4"
             symfony: "7.0"
-            mago: "1.74.0"
+            mago: "1.74.1"
             suite: full
           - php: "8.4"
             symfony: "7.0"
@@ -209,7 +209,7 @@ jobs:
           tools: composer
 
       - name: Install dependencies
-        run: composer update --no-interaction --prefer-dist --no-progress --with="carthage-software/mago:1.74.0"
+        run: composer update --no-interaction --prefer-dist --no-progress --with="carthage-software/mago:1.74.1"
 
       - name: Pre-warm Mago
         run: vendor/bin/mago --version

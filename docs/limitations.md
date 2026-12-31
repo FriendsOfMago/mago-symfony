@@ -6,7 +6,7 @@ This page explains why `friendsofmago/mago-symfony` does not narrow or check spe
 
 Each worker reloads its JSON map or XML dump the first time a container provider or hook runs in a new analysis. Calls in that analysis share one snapshot. Write the updated container before editing the PHP caller.
 
-In Mago 1.74.0, changing the map alone does not trigger `mago analyze --watch`. Mago can also skip an unchanged caller when a missing class behind a string service ID reappears. Restart watch after rebuilding the container or restoring a mapped class to refresh all callers. Restart it also when switching from JSON to XML so that Mago registers the XML service access checks.
+In Mago 1.74.1, changing the map alone does not trigger `mago analyze --watch`. Mago can also skip an unchanged caller when a missing class behind a string service ID reappears. Restart watch after rebuilding the container or restoring a mapped class to refresh all callers. Restart it also when switching from JSON to XML so that Mago registers the XML service access checks.
 
 ## Mago SDK boundaries
 

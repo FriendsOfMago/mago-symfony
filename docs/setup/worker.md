@@ -43,14 +43,18 @@ command = [
     "-d", "memory_limit=512M",
     "-d", "opcache.enable_cli=1",
     "-d", "opcache.file_cache=${MAGO_EXTENSION_CACHE_DIR}",
+    "-d", "opcache.validate_timestamps=1",
     "vendor/friendsofmago/mago-symfony/resources/worker.php",
 ]
 ```
 
 Leave `${MAGO_EXTENSION_CACHE_DIR}` as written. Mago creates a
-[cache directory for each host](https://mago.carthage.software/1.74.0/en/extensions/configuration/#cache-directory)
-and PHP expands the variable at startup. Use the default command above if Mago cannot create
-the directory. You can delete the cache between runs.
+[cache directory for each host](https://mago.carthage.software/1.74.1/en/extensions/configuration/#cache-directory)
+and PHP expands the variable at startup. Keep timestamp validation enabled so that OPcache
+picks up changes to the worker after an update. You can delete the cache between runs.
+
+If the directory cannot be created or written to, Mago 1.74.1 and later start the worker
+without a file cache. On 1.74.0, use the default command above in that environment.
 
 ## Protocol and stream separation
 
